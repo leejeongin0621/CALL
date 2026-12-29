@@ -27,8 +27,8 @@ python server.py
 기본 모델은 `gpt-realtime-2.1-mini`입니다. `OPENAI_REALTIME_MODEL`로 변경할 수 있습니다. 달이의 성격과 대화 예시는 [캐릭터 설정서](DALI_CONVERSATION.md)에 정리했습니다. 화면을 켜둔 상태에서 이용하세요. [OpenAI WebRTC 연결 문서](https://developers.openai.com/api/docs/guides/realtime-webrtc)
 
 - 출발 전에 고른 시간이 지나면 달이가 도착 여부를 물어봅니다. 음성 연결은 20분 단위이며, 종료 약 1분 전에 안내하고 종료 시 화면에서 이어갈 수 있습니다.
-- 실시간 모드는 사용자 음성을 전사한 뒤 위험 표현을 검사합니다. 인식 누락이나 오탐이 있을 수 있으므로 통화 화면의 112 전화, 위치 문자, 안심벨 버튼을 직접 이용할 수 있습니다. [경찰청 112 신고 안내](https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20250613093203002)
-- 위치 문자는 기기에서 작성하고 사용자가 문자 앱에서 전송합니다. 배경 실행이나 화면 잠금 상태에서 음성 안내는 제한될 수 있습니다.
+- 실시간 모드는 사용자 음성을 전사한 뒤 위험 표현을 검사합니다. 인식 누락이나 오탐이 있을 수 있습니다. 통화 중에는 ‘도착했어요’ 옆의 ‘112 전화’를 직접 누를 수 있습니다. [경찰청 112 신고 안내](https://www.police.go.kr/user/bbs/BD_selectBbs.do?q_bbsCode=1007&q_bbscttSn=20250613093203002)
+- 배경 실행이나 화면 잠금 상태에서 음성 안내는 제한될 수 있습니다.
 
 ## 파일럿 설문
 

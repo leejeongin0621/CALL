@@ -391,7 +391,7 @@ export class RealtimeVoice {
   transcriptionFailed() {
     clearTimeout(this.transcriptTimer);
     this.transcribing = false;
-    this.hooks.notice('방금 말을 알아듣지 못했어요. 다시 말하거나 텍스트로 입력해 주세요. 112와 긴급 도움은 계속 사용할 수 있어요.');
+    this.hooks.notice('방금 말을 알아듣지 못했어요. 다시 말하거나 텍스트로 입력해 주세요. 112 전화 버튼은 계속 사용할 수 있어요.');
     this.refreshState();
   }
 

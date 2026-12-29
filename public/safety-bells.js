@@ -10,7 +10,7 @@ function metersBetween(latitude, longitude, lat, lon) {
   return 12742000 * Math.asin(Math.sqrt(Math.min(1, a)));
 }
 
-export function currentPosition() {
+function currentPosition() {
   return new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, {
     timeout: 12000, maximumAge: 30000, enableHighAccuracy: true,
   }));

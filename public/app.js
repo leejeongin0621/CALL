@@ -11,6 +11,7 @@ const messages = $('#messages');
 const audio = $('#remote-audio');
 const callActions = $('#call-actions');
 const endButton = $('#end-call');
+const emergencyButton = $('#emergency-call');
 const fallbackButton = $('#demo-fallback');
 const resumeButton = $('#resume-call');
 const maxSeconds = 20 * 60;
@@ -208,18 +209,18 @@ function showDanger(active, text) {
   if (!isUrgent(text)) return false;
   active.help = true;
   callDialog.classList.add('danger');
-  pauseVoice(active, '대화를 잠깐 멈췄어요. 즉시 도움이 필요하면 112로 전화하세요. 위치 문자와 안심벨도 열 수 있어요.', '안전해요 · 대화 재개');
-  $('#call-safety').querySelector('a').focus({ preventScroll: true });
+  pauseVoice(active, '대화를 잠깐 멈췄어요. 즉시 도움이 필요하면 아래의 112 전화 버튼을 누르세요.', '안전해요 · 대화 재개');
+  emergencyButton.focus({ preventScroll: true });
   return true;
 }
 
-function openHelp() {
+function pauseForEmergencyCall() {
   if (!session || session.help) return;
   const active = session;
   active.help = true;
   active.reconnecting = null;
   callDialog.classList.add('danger');
-  pauseVoice(active, '도움 기능을 열었어요. 필요할 때 음성 동행을 다시 시작할 수 있어요.', '음성 동행 계속하기', false);
+  pauseVoice(active, '음성 동행을 잠깐 멈췄어요. 필요할 때 다시 시작할 수 있어요.', '음성 동행 계속하기', false);
 }
 
 function announce(active, notice) {
@@ -271,7 +272,7 @@ async function reconnect(active) {
   }
   if (session !== active || active.reconnecting !== retry) return;
   active.reconnecting = null;
-  pauseVoice(active, '음성 연결을 복구하지 못했어요. 화면에서 다시 연결하거나 긴급 도움 기능을 이용할 수 있어요.', '음성 다시 연결');
+  pauseVoice(active, '음성 연결을 복구하지 못했어요. 화면에서 다시 연결할 수 있어요. 긴급하면 아래의 112 전화 버튼을 누르세요.', '음성 다시 연결');
 }
 
 async function connectVoice(active, resuming = false, retrying = false) {
@@ -408,7 +409,7 @@ function anxietySummary(row) {
 async function loadRecords() {
   const list = $('#record-list');
   if (!storageAvailable) {
-    list.replaceChildren(element('p', '백엔드가 연결되면 이 화면에서 동행 기록을 확인할 수 있어요.', 'card'));
+    list.replaceChildren(element('p', '현재는 화면 체험용입니다. 설문을 저장하는 서버가 연결되면 이곳에서 내 동행 기록을 볼 수 있어요.', 'card'));
     return;
   }
   list.replaceChildren(element('p', '기록을 불러오는 중이에요…'));
@@ -446,11 +447,8 @@ document.querySelectorAll('[data-start]').forEach(button => button.addEventListe
   if (!document.querySelector('dialog[open]')) showBefore();
 }));
 document.querySelectorAll('[data-topic]').forEach(button => button.addEventListener('click', () => setTopic(button.dataset.topic)));
-document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => {
-  if (callDialog.contains(button)) openHelp();
-  $(`#${button.dataset.open}`).showModal();
-}));
-$('#call-safety a').addEventListener('click', openHelp);
+document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => $(`#${button.dataset.open}`).showModal()));
+emergencyButton.addEventListener('click', pauseForEmergencyCall);
 document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => $(`#${button.dataset.close}`).close()));
 document.addEventListener('visibilitychange', () => {
   if (!session || document.visibilityState !== 'visible') return;

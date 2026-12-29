@@ -77,7 +77,7 @@ async function loadData() {
     if (storage === false) {
       document.querySelector('.admin-toolbar').hidden = true;
       document.querySelector('.table-card').hidden = true;
-      status.textContent = '백엔드가 연결되면 설문 집계와 CSV 다운로드를 이용할 수 있어요.';
+      status.textContent = '현재는 화면 체험용입니다. 설문을 저장하고 불러오는 서버가 연결되면 응답을 조회하고 CSV로 내려받을 수 있어요.';
       return;
     }
     renderMetrics(surveys, walkCounts);
