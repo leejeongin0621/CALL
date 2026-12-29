@@ -30,6 +30,9 @@ function validCharacter(character) {
 
 export function setupCompanions() {
   const choose = document.querySelector('#chosen-character');
+  const recordChoice = document.querySelector('#record-character-choice');
+  const recordDetails = document.querySelector('#record-character-details');
+  const recordEdit = document.querySelector('#record-edit-character');
   const delivery = document.querySelector('#chosen-delivery');
   const form = document.querySelector('#character-form');
   const edit = document.querySelector('#character-edit-id');
@@ -40,6 +43,7 @@ export function setupCompanions() {
   let profiles = Array.isArray(saved?.profiles) ? saved.profiles.map(profile => ({ ...defaultCharacter, ...profile })).filter(validCharacter) : [];
   let selected = profiles.some(profile => profile.id === saved?.selected) ? saved.selected : '';
   delivery.value = Object.hasOwn(deliveryLabels, saved?.delivery) ? saved.delivery : 'talk';
+  const selectedCharacter = () => profiles.find(profile => profile.id === selected) || defaultCharacter;
 
   function persist() {
     try {
@@ -49,12 +53,30 @@ export function setupCompanions() {
   }
 
   function fillOptions() {
-    for (const [select, placeholder] of [[choose, '기본 달이'], [edit, '새 캐릭터']]) {
+    for (const [select, placeholder] of [[choose, '기본 달이'], [recordChoice, '기본 달이'], [edit, '새 캐릭터']]) {
       select.replaceChildren(element('option', placeholder));
       select.options[0].value = '';
       for (const profile of profiles) select.add(new Option(profile.name, profile.id));
     }
-    choose.value = selected;
+    showSelection();
+  }
+
+  function showSelection() {
+    choose.value = recordChoice.value = selected;
+    recordEdit.textContent = selected ? '캐릭터 편집' : '내 캐릭터 만들기';
+    const profile = selectedCharacter();
+    const summary = Object.keys(fields).map(key => {
+      const select = form.elements[key];
+      const label = select.labels[0].firstChild.textContent;
+      const option = Array.from(select.options).find(item => item.value === profile[key]);
+      return [label, option?.textContent];
+    });
+    summary.push(['대화 방식', deliveryLabels[delivery.value]]);
+    recordDetails.replaceChildren(...summary.map(([label, value]) => {
+      const entry = element('div');
+      entry.append(element('dt', label), element('dd', value));
+      return entry;
+    }));
   }
 
   function fillForm(id) {
@@ -68,9 +90,13 @@ export function setupCompanions() {
   fillOptions();
   const updateHint = () => { document.querySelector('#delivery-hint').textContent = descriptions[delivery.value]; };
   updateHint();
-  choose.addEventListener('change', () => { selected = choose.value; persist(); });
-  delivery.addEventListener('change', () => { updateHint(); persist(); });
-  document.querySelector('#edit-character').addEventListener('click', () => { fillForm(selected); dialog.showModal(); });
+  for (const select of [choose, recordChoice]) {
+    select.addEventListener('change', () => { selected = select.value; showSelection(); persist(); });
+  }
+  delivery.addEventListener('change', () => { updateHint(); showSelection(); persist(); });
+  for (const button of [document.querySelector('#edit-character'), recordEdit]) {
+    button.addEventListener('click', () => { fillForm(selected); dialog.showModal(); });
+  }
   edit.addEventListener('change', () => fillForm(edit.value));
   form.addEventListener('submit', event => {
     event.preventDefault();
@@ -93,5 +119,5 @@ export function setupCompanions() {
       note.hidden = false;
     }
   });
-  return () => ({ character: profiles.find(profile => profile.id === selected) || defaultCharacter, delivery: delivery.value });
+  return () => ({ character: selectedCharacter(), delivery: delivery.value });
 }
