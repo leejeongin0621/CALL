@@ -204,7 +204,7 @@ def create_call(environ, visitor):
         'instructions': f'{INSTRUCTIONS}\n첫 대화 주제: {TOPICS[topic]}',
         'audio': {
             'input': {'noise_reduction': {'type': 'near_field'},
-                      'transcription': {'model': 'gpt-live-transcribe', 'languages': ['ko']},
+                      'transcription': {'model': 'gpt-transcribe', 'languages': ['ko']},
                       'turn_detection': {'type': 'semantic_vad', 'eagerness': 'medium', 'create_response': False,
                                          'interrupt_response': True}},
             'output': {'voice': 'marin'},

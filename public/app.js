@@ -186,7 +186,7 @@ function closeVoice(active) {
   voice?.close();
 }
 
-function pauseVoice(active, notice, resumeLabel) {
+function pauseVoice(active, notice, resumeLabel, audible = true) {
   active.micEnabled = active.voice?.mic ?? active.voice?.track?.enabled ?? active.micEnabled;
   closeVoice(active);
   setCallControls(false);
@@ -194,7 +194,7 @@ function pauseVoice(active, notice, resumeLabel) {
   setCallNotice(notice);
   resumeButton.textContent = resumeLabel;
   resumeButton.hidden = false;
-  if (active.sound !== false) playNotice(notice);
+  if (audible && active.sound !== false) playNotice(notice);
 }
 
 function showDanger(active, text) {
@@ -204,6 +204,14 @@ function showDanger(active, text) {
   pauseVoice(active, '대화를 잠깐 멈췄어요. 즉시 도움이 필요하면 112로 전화하세요. 위치 문자와 안심벨도 열 수 있어요.', '안전해요 · 대화 재개');
   $('#call-safety').querySelector('a').focus({ preventScroll: true });
   return true;
+}
+
+function openHelp() {
+  if (!session || session.help) return;
+  const active = session;
+  active.help = true;
+  callDialog.classList.add('danger');
+  pauseVoice(active, '도움 기능을 열었어요. 필요할 때 음성 동행을 다시 시작할 수 있어요.', '음성 동행 계속하기', false);
 }
 
 function announce(active, notice) {
@@ -245,7 +253,7 @@ async function reconnect(active) {
   setCallControls(false);
   const notice = '음성 연결이 잠시 끊겼어요. 다시 연결하고 있어요.';
   if (active.sound !== false) playNotice(notice);
-  for (let attempt = 0; attempt < 2 && session === active; attempt++) {
+  for (let attempt = 0; attempt < 2 && session === active && !active.help; attempt++) {
     if (await connectVoice(active, true, true)) {
       active.reconnecting = false;
       if (active.sound !== false) announce(active, '달이가 다시 연결됐어요.');
@@ -254,6 +262,7 @@ async function reconnect(active) {
   }
   if (session !== active) return;
   active.reconnecting = false;
+  if (active.help) return;
   pauseVoice(active, '음성 연결을 복구하지 못했어요. 화면에서 다시 연결하거나 긴급 도움 기능을 이용할 수 있어요.', '음성 다시 연결');
 }
 
@@ -262,7 +271,14 @@ async function connectVoice(active, resuming = false, retrying = false) {
   const guard = handler => (...args) => { if (active === session && active.voice === voice) return handler(...args); };
   const hooks = {
     message: guard(appendMessage), state: guard(setCallState), notice: guard(setCallNotice),
-    danger: guard(text => showDanger(active, text)), quiet: requestsQuiet,
+    danger: guard(text => {
+      if (showDanger(active, text)) return true;
+      if (active.arrivalAsked && /^(?:(?:네|응)[,\s]+)?(?:집에\s*)?(?:지금\s*)?도착했(?:어|어요|습니다)[.! ]*$/.test(text.trim())) {
+        finishCall();
+        return true;
+      }
+      return false;
+    }), quiet: requestsQuiet,
     mic: guard(on => setToggle('#mic-toggle', on, on ? '마이크 끄기' : '마이크 켜기')),
     sound: guard(on => { active.sound = on; setToggle('#audio-toggle', on, on ? '소리 켜짐' : '소리 꺼짐'); }),
     disconnect: guard(() => reconnect(active)),
@@ -408,10 +424,20 @@ document.querySelectorAll('[data-start]').forEach(button => button.addEventListe
   if (!document.querySelector('dialog[open]')) showBefore();
 }));
 document.querySelectorAll('[data-topic]').forEach(button => button.addEventListener('click', () => setTopic(button.dataset.topic)));
-document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => $(`#${button.dataset.open}`).showModal()));
+document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => {
+  if (callDialog.contains(button)) openHelp();
+  $(`#${button.dataset.open}`).showModal();
+}));
+$('#call-safety a').addEventListener('click', openHelp);
 document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => $(`#${button.dataset.close}`).close()));
-document.addEventListener('visibilitychange', () => keepScreenAwake(session));
-window.addEventListener('pagehide', () => { if (session) releaseCall(session); });
+document.addEventListener('visibilitychange', () => {
+  if (!session || document.visibilityState !== 'visible') return;
+  keepScreenAwake(session);
+  checkpoint(session);
+  recordWalk(session, 'open');
+  updateClock(session);
+});
+window.addEventListener('pagehide', () => finishCall(true));
 
 beforeForm.addEventListener('submit', async event => {
   event.preventDefault();
@@ -419,19 +445,33 @@ beforeForm.addEventListener('submit', async event => {
   starting = true;
   const values = new FormData(beforeForm);
   $('#before-dialog').close();
-  await openCall({ before: Number(values.get('before')), habit: values.get('habit') }, liveAvailable ? 'live' : 'demo');
+  await openCall({ before: Number(values.get('before')), habit: values.get('habit'),
+    planned_minutes: Number(values.get('planned_minutes')) }, liveAvailable ? 'live' : 'demo');
   starting = false;
 });
 
-endButton.addEventListener('click', finishCall);
+endButton.addEventListener('click', () => finishCall());
 callDialog.addEventListener('cancel', event => { event.preventDefault(); });
-fallbackButton.addEventListener('click', () => openCall(session.baseline, 'demo'));
-$('#mic-toggle').addEventListener('click', () => session?.voice.toggleMic());
-$('#audio-toggle').addEventListener('click', () => session?.voice.toggleSound());
+fallbackButton.addEventListener('click', () => {
+  if (!session) return;
+  session.mode = 'demo';
+  checkpoint(session);
+  recordWalk(session, 'open');
+  connectVoice(session);
+});
+resumeButton.addEventListener('click', () => {
+  if (!session) return;
+  window.speechSynthesis?.cancel();
+  session.help = false;
+  callDialog.classList.remove('danger');
+  connectVoice(session, Boolean(session.started));
+});
+$('#mic-toggle').addEventListener('click', () => session?.voice?.toggleMic());
+$('#audio-toggle').addEventListener('click', () => session?.voice?.toggleSound());
 messageForm.addEventListener('submit', event => {
   event.preventDefault();
   const text = messageForm.elements.message.value.trim();
-  if (text && session?.voice.sendText(text)) messageForm.reset();
+  if (text && session?.voice?.sendText(text)) messageForm.reset();
 });
 
 afterForm.addEventListener('change', event => {
@@ -446,7 +486,8 @@ afterForm.addEventListener('submit', async event => {
   if (submit.disabled || !draft) return;
   buttons.forEach(button => { button.disabled = true; });
   $('#survey-error').hidden = true;
-  const { answers, ...payload } = draft;
+  const { before, habit, id, mode, topic: walkTopic, duration } = draft;
+  const payload = { before, habit, id, mode, topic: walkTopic, duration };
   for (const [name, value] of new FormData(afterForm)) payload[name] = Number(value);
   try {
     const { survey } = await api('/api/surveys', {
@@ -471,6 +512,7 @@ $('#after-dialog').addEventListener('cancel', event => {
 });
 
 renderQuestions();
+recoverWalk();
 updateStartButtons();
 if (location.pathname === '/records') {
   $('#home-view').hidden = true;

@@ -23,7 +23,12 @@ export class DemoVoice {
     this.Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   }
 
-  start() {
+  start(resuming = false, micEnabled = false) {
+    if (resuming) {
+      if (micEnabled) this.toggleMic();
+      else this.resume();
+      return;
+    }
     this.say(greetings[this.topic]);
   }
 

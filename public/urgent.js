@@ -1,10 +1,11 @@
 import { currentPosition } from './safety-bells.js';
 
-const danger = /(?:따라(?:오|와|오는|왔)|쫓아(?:오|와|오는|왔)|스토킹|도와\s*(?:줘|주세요|주세)|살려\s*(?:줘|주세요|주세)|위험해|위협(?:해|받)|공격(?:해|받)|폭행|납치|흉기|칼을\s*들|신고해\s*(?:줘|주세요)|(?:^|\D)112\s*(?:불러|연결|전화))/i;
-const clearlyHypothetical = /(?:예를\s*들어|가정하면|영화에서|드라마에서|게임에서|소설에서|따라오지\s*않|따라오는\s*사람\s*없)/;
+const pursuit = /(?:(?:따라|쫓아)\s*(?:오(?:고|는|네)|온|와|왔)|미행(?:해|당))/;
+const immediateHelp = /(?:도와\s*(?:줘|주세요|주세|줘요)|살려\s*(?:줘|주세요|주세|줘요)|위험해|위협(?:해|받)|공격(?:해|받)|폭행(?:당|해|\s*중)|납치(?:당|하려)|흉기(?:를|로|가|\s*들)|칼(?:을)?\s*들|신고해\s*(?:줘|주세요)|(?:^|\D)112\s*(?:불러|연결|전화))/;
 
 export function isUrgent(text) {
-  return danger.test(text) && !clearlyHypothetical.test(text);
+  const spoken = text.normalize('NFKC').replace(/따라\s*오는\s*사람(?:은|이)?\s*없[^,.!?]*/g, '');
+  return immediateHelp.test(spoken) || pursuit.test(spoken);
 }
 
 export function requestsQuiet(text) {

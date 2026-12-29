@@ -7,13 +7,14 @@ const columnLabels = [...document.querySelectorAll('.table-container th')].map(h
 const status = document.querySelector('#admin-status');
 const refresh = document.querySelector('#refresh');
 const exportLink = document.querySelector('#export-link');
+const walkExportLink = document.querySelector('#walk-export-link');
 let fetchController;
 
 function average(data, key) {
   return (data.reduce((sum, row) => sum + row[key], 0) / data.length).toFixed(2);
 }
 
-function renderMetrics(data) {
+function renderMetrics(data, walks) {
   const count = data.length;
   const reduced = data.filter(row => row.before > row.after).length;
   const cards = [
@@ -22,6 +23,11 @@ function renderMetrics(data) {
     ['불안감이 줄어든 응답', count ? `${Math.round(reduced / count * 100)}%` : '—', `${reduced}건 / ${count}건`],
     ...Object.entries(measures).map(([key, label]) => [label, count ? average(data, key) : '—', '5점 척도 평균']),
   ];
+  if (walks) cards.unshift(
+    ['동행 시작', `${walks.started}건`, '출발 전 점수가 저장된 동행'],
+    ['중간 종료·응답 없음', `${walks.interrupted + walks.stale}건`, `중단 ${walks.interrupted}건 · 2분 이상 접속 신호 없음 ${walks.stale}건`],
+    ['시작 기록의 설문 제출', `${walks.submitted} / ${walks.started}`, '출발 전부터 추적한 동행 기준'],
+  );
   metrics.replaceChildren(...cards.map(([title, value, detail]) => {
     const card = element('article', undefined, 'card metric');
     card.append(element('h3', title), element('p', value), element('small', detail));
@@ -63,11 +69,12 @@ async function loadData() {
   const controller = fetchController = new AbortController();
   const query = filter.value ? `?mode=${filter.value}` : '';
   exportLink.href = `/admin/export.csv${query}`;
+  walkExportLink.href = `/admin/walks.csv${query}`;
   status.textContent = '응답을 불러오는 중이에요…';
   refresh.disabled = true;
   try {
-    const { surveys } = await api(`/admin/data${query}`, { signal: controller.signal });
-    renderMetrics(surveys);
+    const { surveys, walkCounts } = await api(`/admin/data${query}`, { signal: controller.signal });
+    renderMetrics(surveys, walkCounts);
     renderRows(surveys);
     status.textContent = `${surveys.length}건의 응답을 불러왔어요.`;
   } catch (error) {
