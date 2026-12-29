@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>운영자 대시보드 · 달버디</title>
+  <link rel="icon" href="/assets/moon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/"><img src="/assets/moon.svg" alt="" width="39" height="39">달버디</a><a class="button secondary" href="/">참여자 화면</a></header>
+  <main class="content admin-content">
+    <div class="section-head admin-header"><div><h1>운영자 대시보드</h1><p>제출된 동행 설문과 체험 전후의 불안감 변화를 확인하세요.</p></div></div>
+    <div class="admin-toolbar">
+      <label for="mode-filter">체험 모드</label>
+      <select id="mode-filter"><option value="">전체</option><option value="live">실시간 AI 음성</option><option value="demo">브라우저 데모</option></select>
+      <a id="export-link" class="button primary" href="/admin/export.csv">CSV 다운로드</a>
+      <button id="refresh" type="button" class="button secondary">새로고침</button>
+    </div>
+    <p id="admin-status" role="status"></p>
+    <section id="metrics" class="metrics-grid" aria-label="설문 집계"></section>
+    <section class="card table-card" aria-labelledby="surveys-title">
+      <h2 id="surveys-title">동행 설문 응답</h2>
+      <div class="table-container" tabindex="0" aria-label="응답 표">
+        <table><thead><tr>
+          <th scope="col">제출 시각</th><th scope="col">모드</th><th scope="col">동행 시간</th><th scope="col">평소 행동</th>
+          <th scope="col">불안감 전후</th><th scope="col">동행감</th><th scope="col">교감</th><th scope="col">만족도</th>
+          <th scope="col">재이용</th><th scope="col">대체 가능성</th>
+        </tr></thead><tbody id="survey-rows"></tbody></table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

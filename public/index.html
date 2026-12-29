@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f7fc">
+  <title>달버디 · 귀갓길 음성 동행</title>
+  <link rel="icon" href="/assets/moon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M19.5 14.8A8.7 8.7 0 0 1 9.2 4.5 8.7 8.7 0 1 0 19.5 14.8Z"/><path d="M16.5 3v5m-2.5-2.5h5m1.5 3.5v3m-1.5-1.5h3"/></symbol>
+    <symbol id="home-icon" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="list-icon" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h3"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="wave" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4"/></symbol>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-3 0h6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M20 5.5a4.7 4.7 0 0 0-8 1 4.7 4.7 0 1 0-7.5 5.8L12 20l7.5-7.7A4.7 4.7 0 0 0 20 5.5Z"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="m12 3 8 4v5c0 4-3 7-8 9-5-2-8-5-8-9V7z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="x-icon" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zm12 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><path d="M3 14c-2 0-2-5 0-6 6-3 12-3 18 0 2 1 2 6 0 6h-4l-1-4a13 13 0 0 0-8 0l-1 4z"/></symbol>
+  </svg>
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="달버디 홈"><span class="brand-mark"><svg class="icon"><use href="#moon"/></svg></span><span>달버디<small>DALBUDDY</small></span></a>
+    <nav class="site-nav" aria-label="메인 메뉴">
+      <a id="home-link" href="/" aria-current="page"><svg class="icon"><use href="#home-icon"/></svg>귀가 동행</a>
+      <a id="records-link" href="/records"><svg class="icon"><use href="#list-icon"/></svg>나의 기록</a>
+      <button type="button" data-open="guide"><svg class="icon"><use href="#info"/></svg>이용 안내</button>
+    </nav>
+    <div class="sidebar-foot"><span class="foot-mark"><svg class="icon"><use href="#heart"/></svg></span><div><strong>마음 곁의 귀갓길</strong><span>달버디 음성 동행</span></div></div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <a class="brand mobile-brand" href="/" aria-label="달버디 홈"><span class="brand-mark"><svg class="icon"><use href="#moon"/></svg></span><span>달버디</span></a>
+      <span id="page-label" class="page-label">귀가 동행</span>
+      <span id="mode-badge" class="status-pill" role="status"><span></span>연결 확인 중</span>
+    </header>
+    <main class="content">
+      <section id="home-view">
+        <div class="hero">
+          <div class="hero-content">
+            <span class="hero-tag"><svg class="icon"><use href="#moon"/></svg> AI 음성 동행</span>
+            <h1>오늘도, 집까지<br><em>함께 걸어요.</em></h1>
+            <p>혼자 걷는 밤, 달이가 먼저 말을 건네요.<br>집에 도착하는 순간까지 편하게 이야기해요.</p>
+            <button class="button hero-button" data-start><span>동행 시작하기</span><svg class="icon"><use href="#arrow"/></svg></button>
+          </div>
+        </div>
+
+        <section class="dashboard" aria-labelledby="dashboard-title">
+          <h2 id="dashboard-title">오늘의 동행</h2>
+          <div class="dashboard-grid">
+            <article class="card companion-card">
+              <div class="companion-intro">
+                <div class="orb"><svg class="icon"><use href="#wave"/></svg></div>
+                <div><h3>달이와 이야기하기</h3><p>걷는 동안 나눌 이야기를 골라보세요.</p></div>
+              </div>
+              <div class="topics" role="group" aria-label="동행 대화 주제">
+                <button type="button" data-topic="day" aria-pressed="true">오늘 하루</button>
+                <button type="button" data-topic="light" aria-pressed="false">가벼운 수다</button>
+                <button type="button" data-topic="calm" aria-pressed="false">마음 가다듬기</button>
+              </div>
+              <button class="button primary" data-start><svg class="icon"><use href="#mic"/></svg><span>음성 동행 시작</span></button>
+            </article>
+
+            <article class="card steps-card">
+              <h3>동행은 이렇게 진행돼요</h3>
+              <ol class="steps">
+                <li><span><svg class="icon"><use href="#list-icon"/></svg></span><div><strong>출발 전 마음 체크</strong><small>지금 느끼는 불안 정도를 골라요.</small></div></li>
+                <li><span><svg class="icon"><use href="#wave"/></svg></span><div><strong>걸으며 음성 대화</strong><small>달이와 목소리로 이야기해요.</small></div></li>
+                <li><span><svg class="icon"><use href="#heart"/></svg></span><div><strong>도착 후 마음 체크</strong><small>마음의 변화와 동행 경험을 남겨요.</small></div></li>
+              </ol>
+            </article>
+          </div>
+        </section>
+        <p class="privacy"><svg class="icon"><use href="#shield"/></svg>달버디는 위치를 수집하거나 대화 내용을 저장하지 않아요.</p>
+      </section>
+
+      <section id="records-view" hidden aria-labelledby="records-heading">
+        <div class="section-head"><h1 id="records-heading">나의 기록</h1><p>동행 전후의 마음 변화와 남겨주신 응답을 확인하세요.</p></div>
+        <div id="record-list" class="records" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="guide" class="modal" aria-labelledby="guide-title">
+    <div class="modal-heading"><div><h2 id="guide-title">달버디 이용 안내</h2><p>귀갓길에 목소리로 함께하는 AI 동행이에요.</p></div><button class="icon-button" data-close="guide" aria-label="닫기"><svg class="icon"><use href="#x-icon"/></svg></button></div>
+    <dl class="guide-list">
+      <dt>걷기 전</dt><dd>대화 주제를 골라 시작하고, 출발 전 마음 상태를 남겨요.</dd>
+      <dt>걷는 동안</dt><dd>마이크를 허용하면 음성으로 이야기할 수 있어요. 화면을 켜두고 주변 소리가 들리는 볼륨으로 이용하세요.</dd>
+      <dt>도착 후</dt><dd>‘도착했어요’를 누르고 동행 경험을 평가해 주세요.</dd>
+      <dt>음성 및 설문 처리</dt><dd>실시간 모드의 음성은 응답을 생성하기 위해 OpenAI로 전송돼요. 데모 음성은 이용 중인 브라우저의 음성 기능으로 처리돼요. 달버디 서버에는 설문 응답과 동행 시간, 대화 모드와 주제가 기록돼요.</dd>
+    </dl>
+    <button class="button primary modal-action" data-close="guide">확인</button>
+  </dialog>
+
+  <dialog id="before-dialog" class="modal" aria-labelledby="before-title">
+    <form id="before-form">
+      <div class="modal-heading"><div><span class="modal-kicker">출발 전 마음 체크</span><h2 id="before-title">지금 마음은 어떤가요?</h2><p>동행을 시작하기 전의 마음 상태를 남겨주세요.</p></div><button type="button" class="icon-button" data-close="before-dialog" aria-label="닫기"><svg class="icon"><use href="#x-icon"/></svg></button></div>
+      <div id="before-questions"></div>
+      <label class="select-field">귀갓길에 불안할 때 주로 하는 행동 <span>(선택)</span>
+        <select name="habit"><option value="">선택해 주세요</option><option value="call">가족이나 친구에게 전화하기</option><option value="media">음악이나 영상 듣기</option><option value="route">밝거나 익숙한 길로 바꾸기</option><option value="other">그 외 방법</option><option value="none">특별히 하는 행동 없음</option></select>
+      </label>
+      <p id="before-note" class="form-note"></p>
+      <button class="button primary modal-action" type="submit">동행 시작하기<svg class="icon"><use href="#arrow"/></svg></button>
+    </form>
+  </dialog>
+
+  <dialog id="call-dialog" class="modal call-modal" aria-labelledby="call-title">
+    <div class="modal-heading"><div><span id="call-mode" class="modal-kicker"></span><h2 id="call-title">달이와 동행 중</h2></div><time id="timer" class="timer">00:00</time></div>
+    <div class="call-visual"><div id="call-orb" class="orb call-orb"><svg class="icon"><use href="#wave"/></svg></div><p id="call-state" role="status"></p></div>
+    <div id="messages" class="messages" role="log" aria-label="대화 자막"></div>
+    <form id="message-form" class="message-form"><input type="text" name="message" maxlength="300" aria-label="텍스트로 이야기하기" placeholder="텍스트로 이야기하기" autocomplete="off" required><button class="icon-button" type="submit" aria-label="메시지 보내기"><svg class="icon"><use href="#arrow"/></svg></button></form>
+    <p id="call-note" class="form-note" role="status" hidden></p>
+    <div id="call-actions" class="call-actions">
+      <button type="button" id="mic-toggle" class="button secondary" aria-pressed="false"><svg class="icon"><use href="#mic"/></svg><span>마이크 켜기</span></button>
+      <button type="button" id="audio-toggle" class="button secondary" aria-pressed="true"><svg class="icon"><use href="#volume"/></svg><span>소리 켜짐</span></button>
+    </div>
+    <button type="button" id="demo-fallback" class="button secondary modal-action" hidden>브라우저 데모로 시작</button>
+    <button type="button" id="end-call" class="button end-button modal-action"><svg class="icon"><use href="#phone"/></svg><span>도착했어요</span></button>
+    <audio id="remote-audio" autoplay playsinline></audio>
+  </dialog>
+
+  <dialog id="after-dialog" class="modal" aria-labelledby="after-title">
+    <form id="after-form">
+      <div class="modal-heading"><div><span class="modal-kicker">도착 후 마음 체크</span><h2 id="after-title">오늘 동행은 어땠나요?</h2><p>지금의 마음과 동행 경험을 알려주세요.</p></div></div>
+      <div id="after-questions"></div>
+      <p id="survey-error" class="form-note" role="alert" hidden></p>
+      <button class="button primary modal-action" type="submit">동행 기록 저장</button>
+      <button type="button" id="survey-later" class="text-button">나중에 응답하기</button>
+      <button type="button" id="survey-skip" class="text-button">이번 설문 건너뛰기</button>
+    </form>
+  </dialog>
+
+  <dialog id="success-dialog" class="modal success-modal" aria-labelledby="success-title">
+    <div class="orb"><svg class="icon"><use href="#check"/></svg></div><h2 id="success-title">동행 기록을 저장했어요</h2><p id="result-summary"></p>
+    <a class="button primary modal-action" href="/records">나의 기록 보기<svg class="icon"><use href="#arrow"/></svg></a>
+    <button type="button" class="text-button" data-close="success-dialog">홈으로</button>
+  </dialog>
+</body>
+</html>
