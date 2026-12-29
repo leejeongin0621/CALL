@@ -3,6 +3,7 @@ import { api, element, formatDate, formatTime, habitLabels, measures, modeLabels
 const filter = document.querySelector('#mode-filter');
 const metrics = document.querySelector('#metrics');
 const rows = document.querySelector('#survey-rows');
+const columnLabels = [...document.querySelectorAll('.table-container th')].map(heading => heading.textContent);
 const status = document.querySelector('#admin-status');
 const refresh = document.querySelector('#refresh');
 const exportLink = document.querySelector('#export-link');
@@ -32,6 +33,9 @@ function renderRows(data) {
   if (!data.length) {
     const row = element('tr');
     const cell = element('td', '선택한 모드의 설문 응답이 아직 없어요.');
+    row.className = 'empty-row';
+    row.setAttribute('role', 'row');
+    cell.setAttribute('role', 'cell');
     cell.colSpan = 10;
     row.append(cell);
     rows.replaceChildren(row);
@@ -39,9 +43,17 @@ function renderRows(data) {
   }
   rows.replaceChildren(...data.map(item => {
     const row = element('tr');
+    row.setAttribute('role', 'row');
     const cells = [formatDate(item.timestamp), modeLabels[item.mode], formatTime(item.duration), habitLabels[item.habit],
       `${item.before} → ${item.after}`, ...Object.keys(measures).map(key => item[key])];
-    row.append(...cells.map(value => element('td', String(value))));
+    row.append(...cells.map((value, index) => {
+      const cell = element('td');
+      const label = element('span', columnLabels[index], 'mobile-cell-label');
+      label.setAttribute('aria-hidden', 'true');
+      cell.setAttribute('role', 'cell');
+      cell.append(label, element('span', String(value)));
+      return cell;
+    }));
     return row;
   }));
 }

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#f7f7fc">
   <title>달버디 · 귀갓길 음성 동행</title>
   <link rel="icon" href="/assets/moon.svg" type="image/svg+xml">
@@ -128,10 +128,12 @@
 
   <dialog id="call-dialog" class="modal call-modal" aria-labelledby="call-title">
     <div class="modal-heading"><div><span id="call-mode" class="modal-kicker"></span><h2 id="call-title">달이와 동행 중</h2></div><time id="timer" class="timer">00:00</time></div>
-    <div class="call-visual"><div id="call-orb" class="orb call-orb"><svg class="icon"><use href="#wave"/></svg></div><p id="call-state" role="status"></p></div>
-    <div id="messages" class="messages" role="log" aria-label="대화 자막"></div>
-    <form id="message-form" class="message-form"><input type="text" name="message" maxlength="300" aria-label="텍스트로 이야기하기" placeholder="텍스트로 이야기하기" autocomplete="off" required><button class="icon-button" type="submit" aria-label="메시지 보내기"><svg class="icon"><use href="#arrow"/></svg></button></form>
-    <p id="call-note" class="form-note" role="status" hidden></p>
+    <div class="call-scroll">
+      <div class="call-visual"><div id="call-orb" class="orb call-orb"><svg class="icon"><use href="#wave"/></svg></div><p id="call-state" role="status"></p></div>
+      <div id="messages" class="messages" role="log" aria-label="대화 자막"></div>
+      <form id="message-form" class="message-form"><input type="text" name="message" maxlength="300" aria-label="텍스트로 이야기하기" placeholder="텍스트로 이야기하기" autocomplete="off" required><button class="icon-button" type="submit" aria-label="메시지 보내기"><svg class="icon"><use href="#arrow"/></svg></button></form>
+      <p id="call-note" class="form-note" role="status" hidden></p>
+    </div>
     <div id="call-actions" class="call-actions">
       <button type="button" id="mic-toggle" class="button secondary" aria-pressed="false"><svg class="icon"><use href="#mic"/></svg><span>마이크 켜기</span></button>
       <button type="button" id="audio-toggle" class="button secondary" aria-pressed="true"><svg class="icon"><use href="#volume"/></svg><span>소리 켜짐</span></button>

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>운영자 대시보드 · 달버디</title>
   <link rel="icon" href="/assets/moon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
@@ -23,11 +23,11 @@
     <section class="card table-card" aria-labelledby="surveys-title">
       <h2 id="surveys-title">동행 설문 응답</h2>
       <div class="table-container" tabindex="0" aria-label="응답 표">
-        <table><thead><tr>
-          <th scope="col">제출 시각</th><th scope="col">모드</th><th scope="col">동행 시간</th><th scope="col">평소 행동</th>
-          <th scope="col">불안감 전후</th><th scope="col">동행감</th><th scope="col">교감</th><th scope="col">만족도</th>
-          <th scope="col">재이용</th><th scope="col">대체 가능성</th>
-        </tr></thead><tbody id="survey-rows"></tbody></table>
+        <table role="table"><thead role="rowgroup"><tr role="row">
+          <th scope="col" role="columnheader">제출 시각</th><th scope="col" role="columnheader">모드</th><th scope="col" role="columnheader">동행 시간</th><th scope="col" role="columnheader">평소 행동</th>
+          <th scope="col" role="columnheader">불안감 전후</th><th scope="col" role="columnheader">동행감</th><th scope="col" role="columnheader">교감</th><th scope="col" role="columnheader">만족도</th>
+          <th scope="col" role="columnheader">재이용</th><th scope="col" role="columnheader">대체 가능성</th>
+        </tr></thead><tbody id="survey-rows" role="rowgroup"></tbody></table>
       </div>
     </section>
   </main>
