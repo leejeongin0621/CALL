@@ -1,6 +1,6 @@
 import { api, element, formatDate, formatTime, measures, modeLabels, topicLabels } from './shared.js';
 import { DemoVoice, RealtimeVoice } from './voice.js';
-import { isUrgent, playNotice, requestsQuiet } from './urgent.js';
+import { isUrgent, playNotice, primeNoticeAudio, requestsQuiet } from './urgent.js';
 
 const $ = selector => document.querySelector(selector);
 const beforeForm = $('#before-form');
@@ -210,6 +210,7 @@ function openHelp() {
   if (!session || session.help) return;
   const active = session;
   active.help = true;
+  active.reconnecting = null;
   callDialog.classList.add('danger');
   pauseVoice(active, '도움 기능을 열었어요. 필요할 때 음성 동행을 다시 시작할 수 있어요.', '음성 동행 계속하기', false);
 }
@@ -221,6 +222,7 @@ function announce(active, notice) {
     return true;
   }
   if (active.mode === 'demo') {
+    active.voice.stopSpeech();
     active.voice.say(notice);
     return true;
   }
@@ -247,22 +249,21 @@ function updateClock(active) {
 
 async function reconnect(active) {
   if (active.reconnecting || active.help || session !== active) return;
-  active.reconnecting = true;
+  const retry = active.reconnecting = {};
   active.micEnabled = active.voice?.track?.enabled ?? active.micEnabled;
   closeVoice(active);
   setCallControls(false);
   const notice = '음성 연결이 잠시 끊겼어요. 다시 연결하고 있어요.';
   if (active.sound !== false) playNotice(notice);
-  for (let attempt = 0; attempt < 2 && session === active && !active.help; attempt++) {
+  for (let attempt = 0; attempt < 2 && session === active && active.reconnecting === retry; attempt++) {
     if (await connectVoice(active, true, true)) {
-      active.reconnecting = false;
+      active.reconnecting = null;
       if (active.sound !== false) announce(active, '달이가 다시 연결됐어요.');
       return;
     }
   }
-  if (session !== active) return;
-  active.reconnecting = false;
-  if (active.help) return;
+  if (session !== active || active.reconnecting !== retry) return;
+  active.reconnecting = null;
   pauseVoice(active, '음성 연결을 복구하지 못했어요. 화면에서 다시 연결하거나 긴급 도움 기능을 이용할 수 있어요.', '음성 다시 연결');
 }
 
@@ -278,7 +279,11 @@ async function connectVoice(active, resuming = false, retrying = false) {
         return true;
       }
       return false;
-    }), quiet: requestsQuiet,
+    }), quiet: guard(text => {
+      active.quiet = requestsQuiet(text);
+      setToggle('#quiet-toggle', active.quiet, active.quiet ? '조용히 걷는 중' : '조용히 걷기');
+      return active.quiet;
+    }),
     mic: guard(on => setToggle('#mic-toggle', on, on ? '마이크 끄기' : '마이크 켜기')),
     sound: guard(on => { active.sound = on; setToggle('#audio-toggle', on, on ? '소리 켜짐' : '소리 꺼짐'); }),
     disconnect: guard(() => reconnect(active)),
@@ -289,6 +294,7 @@ async function connectVoice(active, resuming = false, retrying = false) {
   active.voiceUntil = null;
   audio.muted = active.sound === false;
   voice.sound = active.sound !== false;
+  voice.quiet = Boolean(active.quiet);
   $('#call-mode').textContent = `${modeLabels[mode]} · ${topicLabels[active.topic]}`;
   fallbackButton.hidden = true;
   resumeButton.hidden = true;
@@ -307,6 +313,7 @@ async function connectVoice(active, resuming = false, retrying = false) {
     endButton.querySelector('span').textContent = '도착했어요';
     hooks.mic(false);
     hooks.sound(active.sound !== false);
+    setToggle('#quiet-toggle', Boolean(active.quiet), active.quiet ? '조용히 걷는 중' : '조용히 걷기');
     voice.start(resuming, active.micEnabled ?? (mode === 'live'));
     keepScreenAwake(active);
     return true;
@@ -343,6 +350,7 @@ function releaseCall(active) {
   clearInterval(active.clock);
   clearInterval(active.heartbeat);
   closeVoice(active);
+  window.speechSynthesis?.cancel();
   active.wakeLock?.release().catch(() => {});
 }
 
@@ -443,6 +451,7 @@ beforeForm.addEventListener('submit', async event => {
   event.preventDefault();
   if (starting || session) return;
   starting = true;
+  primeNoticeAudio();
   const values = new FormData(beforeForm);
   $('#before-dialog').close();
   await openCall({ before: Number(values.get('before')), habit: values.get('habit'),
@@ -468,6 +477,14 @@ resumeButton.addEventListener('click', () => {
 });
 $('#mic-toggle').addEventListener('click', () => session?.voice?.toggleMic());
 $('#audio-toggle').addEventListener('click', () => session?.voice?.toggleSound());
+$('#quiet-toggle').addEventListener('click', () => {
+  if (!session?.voice) return;
+  session.quiet = !session.quiet;
+  session.voice.quiet = session.quiet;
+  session.voice.refreshState?.();
+  setToggle('#quiet-toggle', session.quiet, session.quiet ? '조용히 걷는 중' : '조용히 걷기');
+  setCallNotice(session.quiet ? '달이가 먼저 말을 걸지 않아요. 이야기하고 싶을 때 편하게 말해 주세요.' : '');
+});
 messageForm.addEventListener('submit', event => {
   event.preventDefault();
   const text = messageForm.elements.message.value.trim();

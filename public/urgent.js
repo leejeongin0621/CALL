@@ -12,11 +12,40 @@ export function requestsQuiet(text) {
   return /(?:조용히\s*(?:있|걷|가)|말\s*(?:걸지\s*마|안\s*하고)|대화(?:는|를)?\s*(?:쉬|안\s*할)|잠깐\s*조용히)/.test(text);
 }
 
+let alertAudio;
+
+export function primeNoticeAudio() {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+  try {
+    alertAudio ??= new AudioContext();
+    alertAudio.resume().catch(() => {});
+  } catch {
+    // Speech and on-screen alerts are still available.
+  }
+}
+
+function beep() {
+  if (alertAudio?.state !== 'running') return;
+  const oscillator = alertAudio.createOscillator();
+  const volume = alertAudio.createGain();
+  const start = alertAudio.currentTime;
+  oscillator.frequency.value = 660;
+  volume.gain.setValueAtTime(0.12, start);
+  volume.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+  oscillator.connect(volume).connect(alertAudio.destination);
+  oscillator.start(start);
+  oscillator.stop(start + 0.36);
+}
+
 export function playNotice(text) {
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return beep();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = 'ko-KR';
   utterance.rate = 0.95;
+  const localVoice = window.speechSynthesis.getVoices().find(voice => voice.localService && /^ko(?:[-_]|$)/i.test(voice.lang));
+  if (localVoice) utterance.voice = localVoice;
+  utterance.onerror = event => { if (!['canceled', 'interrupted'].includes(event.error)) beep(); };
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(utterance);
 }

@@ -10,6 +10,26 @@ const replies = {
   calm: ['편한 만큼만 천천히 이야기해도 좋아요.', '집에 가면 기분이 조금 편해지는 나만의 습관이 있어요?', '오늘 걷는 길만큼은 조금 느긋해도 괜찮아요.'],
 };
 
+async function requestMicrophone(callSignal) {
+  const signal = AbortSignal.any([callSignal, AbortSignal.timeout(15000)]);
+  signal.throwIfAborted();
+  let abort;
+  const canceled = new Promise((_, reject) => {
+    abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+  });
+  const capture = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+    .then(stream => {
+      if (signal.aborted) stream.getTracks().forEach(track => track.stop());
+      return stream;
+    });
+  try {
+    return await Promise.race([capture, canceled]);
+  } finally {
+    signal.removeEventListener('abort', abort);
+  }
+}
+
 export class DemoVoice {
   constructor(topic, hooks) {
     this.topic = topic;
@@ -186,12 +206,13 @@ export class RealtimeVoice {
     if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
       throw new Error('실시간 동행에는 HTTPS 또는 localhost와 마이크를 지원하는 브라우저가 필요해요.');
     }
+    const signal = this.controller.signal;
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    } catch {
+      this.stream = await requestMicrophone(signal);
+    } catch (error) {
+      if (error.name === 'TimeoutError' || error.name === 'AbortError') throw error;
       throw new Error('마이크를 연결할 수 없어요. 브라우저 권한과 마이크 장치를 확인해 주세요.');
     }
-    const signal = this.controller.signal;
     if (signal.aborted) {
       this.stream.getTracks().forEach(track => track.stop());
       signal.throwIfAborted();
@@ -298,6 +319,7 @@ export class RealtimeVoice {
       case 'input_audio_buffer.speech_started':
         this.userSpeaking = true;
         this.chimed = false;
+        this.pendingReply = false;
         break;
       case 'input_audio_buffer.speech_stopped':
         this.userSpeaking = false;
@@ -313,7 +335,7 @@ export class RealtimeVoice {
           this.hooks.message('user', text);
           if (this.hooks.danger(text)) return;
           this.quiet = this.hooks.quiet(text);
-          if (!this.userSpeaking) this.requestResponse();
+          if (!this.userSpeaking) this.pendingReply = true;
         }
         break;
       }
@@ -353,6 +375,10 @@ export class RealtimeVoice {
     if (this.userSpeaking) return this.hooks.state('hearing');
     if (this.playing) return this.hooks.state('speaking');
     if (this.busy || this.transcribing) return this.hooks.state('thinking');
+    if (this.pendingReply) {
+      this.pendingReply = false;
+      if (this.requestResponse()) return;
+    }
     this.hooks.state(this.track.enabled ? 'listening' : 'idle');
     if (!this.quiet && !this.chimed && this.track.enabled && !this.audio.muted) {
       this.promptTimer = setTimeout(() => {
