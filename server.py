@@ -23,6 +23,8 @@ from urllib.parse import parse_qs
 from urllib.request import Request, urlopen
 from wsgiref.simple_server import WSGIServer, make_server
 
+from dal_prompt import INSTRUCTIONS, TOPICS
+
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / 'public'
 HOST = os.getenv('HOST', '127.0.0.1')
@@ -36,18 +38,8 @@ ADMIN_PASSWORD = os.getenv('ADMIN_ACCESS_CODE', '')
 LOOPBACK = {'localhost', '127.0.0.1', '::1'}
 SCORES = ('before', 'after', 'togetherness', 'empathy', 'satisfaction', 'reuse', 'substitution')
 HABITS = {'', 'call', 'media', 'route', 'other', 'none'}
-TOPICS = {
-    'day': '오늘 하루에서 기억에 남는 작은 일에 대해 물어본다.',
-    'light': '걷는 중 답하기 쉬운 가벼운 일상 질문을 꺼낸다.',
-    'calm': '지금 마음이 어떤지 부드럽게 묻고 편한 만큼만 말해도 된다고 안내한다.',
-}
 FIELDS = ('id', 'timestamp', 'mode', 'topic', 'duration', 'habit', *SCORES)
-INSTRUCTIONS = '''너는 한국어로 대화하는 귀갓길 음성 동행 AI 달이야. 친근한 존댓말로 이야기해.
-사용자의 말을 구체적으로 반영하고 감정을 단정하거나 과장하지 마. 한 번에 한 질문만 하고 보통 두 문장 이내로 답해.
-질문에 답하기 어려워하면 부담 없는 주제로 바꾸거나 잠깐 조용히 있어도 된다고 해. 짧게 웃을 만한 일상 이야기나 선택 질문을 먼저 건넬 수 있어.
-실제 사람인 척하거나 사용자의 위치를 알거나 이동 중 보호할 수 있다고 말하지 마. 주소나 연락처 등의 개인정보를 묻지 마.
-사용자가 즉각 위험에 처했다고 말하면 대화를 줄이고, 주변 사람에게 도움을 요청하거나 지역 긴급전화에 직접 연락하도록 짧게 안내해.
-걷는 동안 화면을 보거나 주변 소리를 놓치게 하는 활동을 시키지 마. 서비스 설문 답변을 유도하거나 불안이 줄었다고 가정하지 마.'''
+WALK_FIELDS = ('id', 'started_at', 'last_seen', 'status', 'mode', 'topic', 'before', 'habit', 'planned_minutes', 'survey_submitted')
 
 
 def connect_db():
@@ -67,6 +59,10 @@ def init_db():
             empathy INTEGER NOT NULL, satisfaction INTEGER NOT NULL, reuse INTEGER NOT NULL,
             substitution INTEGER NOT NULL)''')
         conn.execute('CREATE INDEX IF NOT EXISTS surveys_participant ON surveys (participant, timestamp)')
+        conn.execute('''CREATE TABLE IF NOT EXISTS walks (
+            id TEXT PRIMARY KEY, participant TEXT NOT NULL, started_at INTEGER NOT NULL,
+            last_seen INTEGER NOT NULL, status TEXT NOT NULL, mode TEXT NOT NULL, topic TEXT NOT NULL,
+            before INTEGER NOT NULL, habit TEXT NOT NULL, planned_minutes INTEGER NOT NULL)''')
 
 
 class ApiError(Exception):
@@ -143,7 +139,7 @@ def save_survey(environ, visitor):
         raise ApiError(400, '모든 문항에 1~5점으로 응답해 주세요.')
     if (data.get('mode') not in ('demo', 'live') or data.get('topic') not in tuple(TOPICS)
             or data.get('habit') not in tuple(HABITS) or type(data.get('duration')) is not int
-            or not 0 <= data['duration'] <= 1800):
+            or not 0 <= data['duration'] <= 7200):
         raise ApiError(400, '동행 세션을 확인해 주세요.')
     data['timestamp'] = datetime.now(timezone.utc).isoformat(timespec='seconds')
     with closing(connect_db()) as conn, conn:
@@ -163,6 +159,37 @@ def read_surveys(visitor=None, mode=None):
     return [dict(row) for row in rows]
 
 
+def update_walk(environ, visitor):
+    data = json.loads(read_body(environ, 4096, 'application/json'))
+    if not isinstance(data, dict) or not valid_uuid(data.get('id')):
+        raise ApiError(400, '동행 정보를 확인해 주세요.')
+    status, mode = data.get('status'), data.get('mode')
+    if status not in ('open', 'arrived', 'interrupted') or mode not in ('demo', 'live'):
+        raise ApiError(400, '동행 상태를 확인해 주세요.')
+    topic, before, habit, planned = (data.get(key) for key in ('topic', 'before', 'habit', 'planned_minutes'))
+    if (topic not in tuple(TOPICS) or type(before) is not int or not 1 <= before <= 5
+            or habit not in tuple(HABITS) or type(planned) is not int or not 1 <= planned <= 60):
+        raise ApiError(400, '출발 전 응답을 확인해 주세요.')
+    now = int(datetime.now(timezone.utc).timestamp())
+    with closing(connect_db()) as conn, conn:
+        conn.execute('''INSERT INTO walks VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET last_seen = excluded.last_seen, status = excluded.status, mode = excluded.mode
+            WHERE walks.participant = excluded.participant AND walks.status = 'open' ''',
+                     (data['id'], visitor, now, now, status, mode, topic, before, habit, planned))
+
+
+def read_walks(mode=None):
+    now = int(datetime.now(timezone.utc).timestamp())
+    with closing(connect_db()) as conn:
+        rows = conn.execute('''SELECT walks.id, started_at, last_seen,
+            CASE WHEN walks.status = 'open' AND last_seen < ? THEN 'stale' ELSE walks.status END AS status,
+            walks.mode, walks.topic, walks.before, walks.habit, planned_minutes, surveys.id IS NOT NULL AS survey_submitted
+            FROM walks LEFT JOIN surveys ON walks.id = surveys.id AND walks.participant = surveys.participant
+            WHERE (? IS NULL OR walks.mode = ?) ORDER BY started_at DESC''', (now - 120, mode, mode)).fetchall()
+    return [{**dict(row), **{key: datetime.fromtimestamp(row[key], timezone.utc).isoformat(timespec='seconds')
+                            for key in ('started_at', 'last_seen')}} for row in rows]
+
+
 def create_call(environ, visitor):
     if not API_KEY:
         raise ApiError(503, '실시간 음성에 필요한 API 키가 설정되지 않았습니다.')
@@ -177,8 +204,8 @@ def create_call(environ, visitor):
         'instructions': f'{INSTRUCTIONS}\n첫 대화 주제: {TOPICS[topic]}',
         'audio': {
             'input': {'noise_reduction': {'type': 'near_field'},
-                      'turn_detection': {'type': 'server_vad', 'threshold': 0.62,
-                                         'silence_duration_ms': 800, 'create_response': True,
+                      'transcription': {'model': 'gpt-live-transcribe', 'languages': ['ko']},
+                      'turn_detection': {'type': 'semantic_vad', 'eagerness': 'medium', 'create_response': False,
                                          'interrupt_response': True}},
             'output': {'voice': 'marin'},
         },
@@ -224,6 +251,12 @@ def application(environ, start):
             if not dataset.is_file():
                 return reply(start, {'bells': None})
             return send(start, 200, dataset.read_bytes(), 'application/json; charset=utf-8', [('Content-Encoding', 'gzip')])
+        if method == 'POST' and path == '/api/walk':
+            visitor, headers = participant(environ)
+            if headers:
+                return reply(start, {'error': '브라우저 쿠키를 허용한 다음 다시 시도해 주세요.'}, 409, headers)
+            update_walk(environ, visitor)
+            return reply(start, {'ok': True})
         if path == '/api/surveys':
             visitor, headers = participant(environ)
             if method == 'GET':
@@ -236,9 +269,17 @@ def application(environ, start):
             visitor, headers = participant(environ)
             return send(start, 200, create_call(environ, visitor), 'application/sdp', headers)
 
-        if method == 'GET' and path in ('/admin/data', '/admin/export.csv'):
+        if method == 'GET' and path in ('/admin/data', '/admin/export.csv', '/admin/walks.csv'):
             mode = parse_qs(environ.get('QUERY_STRING', '')).get('mode', [None])[0]
-            surveys = read_surveys(mode=mode if mode in ('demo', 'live') else None)
+            mode = mode if mode in ('demo', 'live') else None
+            if path == '/admin/walks.csv':
+                stream = io.StringIO(newline='')
+                writer = csv.DictWriter(stream, fieldnames=WALK_FIELDS)
+                writer.writeheader()
+                writer.writerows(read_walks(mode))
+                return send(start, 200, stream.getvalue().encode('utf-8-sig'), 'text/csv; charset=utf-8',
+                            [('Content-Disposition', 'attachment; filename="dalbuddy-walks.csv"')])
+            surveys = read_surveys(mode=mode)
             if path.endswith('.csv'):
                 stream = io.StringIO(newline='')
                 writer = csv.DictWriter(stream, fieldnames=(*FIELDS, 'anxiety_reduction'))
@@ -246,7 +287,12 @@ def application(environ, start):
                 writer.writerows({**row, 'anxiety_reduction': row['before'] - row['after']} for row in surveys)
                 return send(start, 200, stream.getvalue().encode('utf-8-sig'), 'text/csv; charset=utf-8',
                             [('Content-Disposition', 'attachment; filename="dalbuddy-surveys.csv"')])
-            return reply(start, {'surveys': surveys})
+            walks = read_walks(mode)
+            return reply(start, {'surveys': surveys, 'walkCounts': {
+                'started': len(walks), 'interrupted': sum(row['status'] == 'interrupted' for row in walks),
+                'stale': sum(row['status'] == 'stale' for row in walks),
+                'submitted': sum(row['survey_submitted'] for row in walks),
+            }})
 
         if method == 'GET':
             route = {'/': 'index.html', '/records': 'index.html', '/admin': 'admin.html', '/admin/': 'admin.html'}.get(path)
