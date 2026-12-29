@@ -2,6 +2,7 @@ import { api, element, formatDate, formatTime, measures, modeLabels, topicLabels
 import { DemoVoice, RealtimeVoice } from './voice.js';
 import { isUrgent, playNotice, primeNoticeAudio, requestsQuiet } from './urgent.js';
 import { deliveryLabels, modeCommand, setupCompanions } from './companions.js';
+import { setupEmergencyPassphrase } from './emergency-passphrase.js';
 
 const $ = selector => document.querySelector(selector);
 const beforeForm = $('#before-form');
@@ -16,6 +17,10 @@ const stopStoryButton = $('#stop-story');
 const companionSettings = setupCompanions();
 const endButton = $('#end-call');
 const emergencyButton = $('#emergency-call');
+const emergencyPassphrase = setupEmergencyPassphrase();
+const reportPanel = $('#report-confirmation');
+const reportStatus = $('#report-status');
+const confirmReport = $('#confirm-report');
 const fallbackButton = $('#demo-fallback');
 const resumeButton = $('#resume-call');
 const maxSeconds = 20 * 60;
@@ -234,6 +239,20 @@ function showDanger(active, text) {
   return true;
 }
 
+function offerPassphraseReport(active, text) {
+  if (!emergencyPassphrase(text)) return false;
+  active.help = true;
+  active.reconnecting = null;
+  callDialog.classList.add('danger');
+  pauseVoice(active, '', '동행 계속하기', false);
+  resumeButton.hidden = true;
+  reportPanel.hidden = false;
+  confirmReport.hidden = false;
+  reportStatus.textContent = '112에 연락할까요?';
+  confirmReport.focus({ preventScroll: true });
+  return true;
+}
+
 function pauseForEmergencyCall() {
   if (!session || session.help) return;
   const active = session;
@@ -304,6 +323,7 @@ async function connectVoice(active, resuming = false, retrying = false) {
   const guard = handler => (...args) => { if (active === session && active.voice === voice) return handler(...args); };
   const hooks = {
     message: guard(appendMessage), state: guard(setCallState), notice: guard(setCallNotice),
+    passphrase: guard(text => offerPassphraseReport(active, text)),
     danger: guard(text => {
       if (showDanger(active, text)) return true;
       if (active.arrivalAsked && /^(?:(?:네|응)[,\s]+)?(?:집에\s*)?(?:지금\s*)?도착했(?:어|어요|습니다)[.! ]*$/.test(text.trim())) {
@@ -376,6 +396,7 @@ function openCall(baseline, mode) {
   messageForm.reset();
   $('#timer').textContent = '00:00';
   callDialog.classList.remove('danger');
+  reportPanel.hidden = true;
   callDialog.showModal();
   return connectVoice(active);
 }
@@ -475,6 +496,17 @@ document.querySelectorAll('[data-start]').forEach(button => button.addEventListe
 document.querySelectorAll('[data-topic]').forEach(button => button.addEventListener('click', () => setTopic(button.dataset.topic)));
 document.querySelectorAll('[data-open]').forEach(button => button.addEventListener('click', () => $(`#${button.dataset.open}`).showModal()));
 emergencyButton.addEventListener('click', pauseForEmergencyCall);
+confirmReport.addEventListener('click', () => {
+  if (!session?.help || reportPanel.hidden) return;
+  confirmReport.hidden = true;
+  reportStatus.textContent = '아래의 112 전화 버튼을 눌러 전화 앱을 열 수 있어요.';
+  emergencyButton.focus({ preventScroll: true });
+});
+$('#cancel-report').addEventListener('click', () => {
+  if (!session || reportPanel.hidden) return;
+  reportPanel.hidden = true;
+  resumeButton.click();
+});
 document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => $(`#${button.dataset.close}`).close()));
 document.addEventListener('visibilitychange', () => {
   if (!session || document.visibilityState !== 'visible') return;

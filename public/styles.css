@@ -89,6 +89,12 @@ p, h1, h2, h3 { margin: 0; }
 .companion-settings label { font-weight: 750; font-size: 13px; }
 .companion-settings-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .companion-settings-footer p { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.passphrase-form { padding-top: 13px; border-top: 1px solid var(--line); }
+.passphrase-form label { font-weight: 750; font-size: 13px; }
+.passphrase-controls { display: flex; align-items: stretch; gap: 6px; margin-top: 6px; }
+.passphrase-controls input { flex: 1; min-width: 0; border-radius: 9px; border: 1px solid var(--line); background: white; color: var(--ink); padding: 8px; font-size: 16px; }
+.passphrase-controls .button { padding-inline: 10px; }
+.passphrase-form p { margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .character-fields .select-field { margin-top: 10px; }
 .select-field input { width: 100%; min-height: 42px; padding: 8px 10px; margin-top: 7px; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; }
 .steps { padding: 0; margin: 15px 0 0; display: grid; gap: 11px; list-style: none; }
@@ -147,6 +153,10 @@ select { width: 100%; min-height: 42px; padding: 8px 10px; margin-top: 7px; colo
 .call-footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
 .call-footer .button { padding-inline: 8px; }
 .call-modal.danger #emergency-call { background: #a52b46; color: white; border-color: #a52b46; font-size: 16px; }
+.report-confirmation { margin-top: 8px; padding: 10px; border: 1px solid #e4acb9; border-radius: 11px; background: #fff5f7; }
+.report-confirmation h3 { font-size: 16px; margin-bottom: 4px; }
+.report-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.report-actions .button { flex: 1 1 auto; min-height: 42px; padding-inline: 9px; font-size: 12px; }
 .timer { border-radius: 100px; background: var(--soft); padding: 6px 10px; font-size: 13px; color: var(--violet-dark); font-variant-numeric: tabular-nums; }
 .call-visual { display: grid; justify-items: center; gap: 9px; margin: 16px auto; }
 .call-orb { width: 69px; height: 69px; border-radius: 50%; }

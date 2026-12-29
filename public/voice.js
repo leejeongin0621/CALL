@@ -157,6 +157,7 @@ export class DemoVoice {
   }
 
   sendText(text) {
+    if (this.hooks.passphrase?.(text)) return true;
     this.hooks.message('user', text);
     if (this.hooks.danger(text)) return true;
     if (this.hooks.command(text) || this.delivery === 'quiet') return true;
@@ -402,6 +403,7 @@ export class RealtimeVoice {
   }
 
   sendText(text) {
+    if (this.hooks.passphrase?.(text)) return true;
     if (this.hooks.danger(text)) return true;
     if (this.hooks.command(text) || this.delivery === 'quiet') {
       this.hooks.message('user', text);
@@ -443,6 +445,7 @@ export class RealtimeVoice {
         clearTimeout(this.transcriptTimer);
         this.transcribing = false;
         if (text) {
+          if (this.hooks.passphrase?.(text)) return;
           this.hooks.message('user', text);
           if (this.hooks.danger(text)) return;
           if (!this.hooks.command(text) && this.delivery === 'talk' && !this.userSpeaking) this.pendingReply = true;
