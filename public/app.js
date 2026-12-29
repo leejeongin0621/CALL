@@ -1,5 +1,6 @@
 import { api, element, formatDate, formatTime, measures, modeLabels, topicLabels } from './shared.js';
 import { DemoVoice, RealtimeVoice } from './voice.js';
+import { isUrgent, playNotice, requestsQuiet } from './urgent.js';
 
 const $ = selector => document.querySelector(selector);
 const beforeForm = $('#before-form');
@@ -11,8 +12,11 @@ const audio = $('#remote-audio');
 const callActions = $('#call-actions');
 const endButton = $('#end-call');
 const fallbackButton = $('#demo-fallback');
+const resumeButton = $('#resume-call');
 const maxSeconds = 20 * 60;
+const maxWalkSeconds = 120 * 60;
 const draftKey = 'dalbuddy-survey-draft';
+const walkKey = 'dalbuddy-active-walk';
 const states = {
   connecting: '음성 연결 중이에요…', listening: '편하게 말씀해 주세요.', hearing: '듣고 있어요…',
   speaking: '달이가 말하고 있어요…', thinking: '달이가 답변을 준비하고 있어요…',
@@ -33,6 +37,39 @@ const configReady = api('/api/config').then(config => {
   badge.classList.toggle('live', liveAvailable);
   badge.lastChild.textContent = liveAvailable ? '실시간 AI 음성' : '브라우저 데모';
 });
+
+function walkData(active, status) {
+  return { ...active.baseline, id: active.id, mode: active.mode, topic: active.topic, status };
+}
+
+function recordWalk(active, status, leaving = false) {
+  const body = JSON.stringify(walkData(active, status));
+  if (leaving && navigator.sendBeacon?.('/api/walk', new Blob([body], { type: 'application/json' }))) return;
+  return api('/api/walk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })
+    .catch(() => { if (session === active && !active.help) setCallNotice('동행 기록 저장을 다시 시도하고 있어요.'); });
+}
+
+function checkpoint(active) {
+  try {
+    if (active) sessionStorage.setItem(walkKey, JSON.stringify({ ...walkData(active, 'open'), started: active.started, seen: Date.now() }));
+    else sessionStorage.removeItem(walkKey);
+  } catch {
+    // The server keeps any acknowledged check-ins.
+  }
+}
+
+function recoverWalk() {
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(walkKey)); } catch { return; }
+  if (!saved) return;
+  checkpoint(null);
+  if (saved.started && !draft) {
+    draft = { ...saved, duration: Math.min(maxWalkSeconds, Math.max(0, Math.floor((saved.seen - saved.started) / 1000))), answers: {}, interrupted: true };
+    persistDraft();
+  }
+  const { before, habit, planned_minutes, id, mode, topic: walkTopic } = saved;
+  configReady.then(() => recordWalk({ baseline: { before, habit, planned_minutes }, id, mode, topic: walkTopic }, 'interrupted'));
+}
 
 function getDraft() {
   try { return JSON.parse(sessionStorage.getItem(draftKey)); } catch { return null; }
@@ -143,92 +180,178 @@ function setCallControls(enabled) {
   messageForm.hidden = !enabled;
 }
 
-function disconnect(active, notice) {
-  active.voice.close();
-  active.disconnected = true;
-  active.ended = Date.now();
-  clearInterval(active.clock);
-  active.wakeLock?.release().catch(() => {});
-  setCallState('disconnected');
-  setCallControls(false);
-  setCallNotice(notice);
-  endButton.querySelector('span').textContent = '동행 마치고 설문으로';
+function closeVoice(active) {
+  const voice = active.voice;
+  active.voice = null;
+  voice?.close();
 }
 
-async function openCall(baseline, mode) {
-  const active = { baseline, mode, topic, id: crypto.randomUUID() };
-  session = active;
-  const guard = handler => (...args) => { if (active === session) handler(...args); };
+function pauseVoice(active, notice, resumeLabel) {
+  active.micEnabled = active.voice?.mic ?? active.voice?.track?.enabled ?? active.micEnabled;
+  closeVoice(active);
+  setCallControls(false);
+  setCallState('disconnected');
+  setCallNotice(notice);
+  resumeButton.textContent = resumeLabel;
+  resumeButton.hidden = false;
+  if (active.sound !== false) playNotice(notice);
+}
+
+function showDanger(active, text) {
+  if (!isUrgent(text)) return false;
+  active.help = true;
+  callDialog.classList.add('danger');
+  pauseVoice(active, '대화를 잠깐 멈췄어요. 즉시 도움이 필요하면 112로 전화하세요. 위치 문자와 안심벨도 열 수 있어요.', '안전해요 · 대화 재개');
+  $('#call-safety').querySelector('a').focus({ preventScroll: true });
+  return true;
+}
+
+function announce(active, notice) {
+  if (active.help || !active.voice) return false;
+  if (active.sound === false) {
+    setCallNotice(notice);
+    return true;
+  }
+  if (active.mode === 'demo') {
+    active.voice.say(notice);
+    return true;
+  }
+  if (!active.voice.announce(notice)) return false;
+  setCallNotice(notice);
+  return true;
+}
+
+function updateClock(active) {
+  if (!active.started) return;
+  const seconds = Math.max(0, Math.floor((Date.now() - active.started) / 1000));
+  $('#timer').textContent = formatTime(seconds);
+  if (active.voice && !active.help && active.voiceUntil && Date.now() >= active.voiceUntil) {
+    active.voiceUntil = null;
+    pauseVoice(active, '이번 음성 연결 시간이 끝났어요. 아직 걷는 중이면 동행을 계속할 수 있어요.', '음성 동행 계속하기');
+    return;
+  }
+  if (active.voiceUntil && active.voiceUntil - Date.now() <= 60000 && !active.limitAnnounced) {
+    active.limitAnnounced = announce(active, '음성 연결이 약 1분 뒤 끝나요. 아직 걷는 중이면 끝난 뒤 동행을 계속할 수 있어요.');
+  } else if (seconds >= active.baseline.planned_minutes * 60 && !active.arrivalAsked) {
+    active.arrivalAsked = announce(active, '도착할 시간이 되었어요. 집에 도착했나요? 아직 걷는 중이라면 그대로 같이 갈게요.');
+  }
+}
+
+async function reconnect(active) {
+  if (active.reconnecting || active.help || session !== active) return;
+  active.reconnecting = true;
+  active.micEnabled = active.voice?.track?.enabled ?? active.micEnabled;
+  closeVoice(active);
+  setCallControls(false);
+  const notice = '음성 연결이 잠시 끊겼어요. 다시 연결하고 있어요.';
+  if (active.sound !== false) playNotice(notice);
+  for (let attempt = 0; attempt < 2 && session === active; attempt++) {
+    if (await connectVoice(active, true, true)) {
+      active.reconnecting = false;
+      if (active.sound !== false) announce(active, '달이가 다시 연결됐어요.');
+      return;
+    }
+  }
+  if (session !== active) return;
+  active.reconnecting = false;
+  pauseVoice(active, '음성 연결을 복구하지 못했어요. 화면에서 다시 연결하거나 긴급 도움 기능을 이용할 수 있어요.', '음성 다시 연결');
+}
+
+async function connectVoice(active, resuming = false, retrying = false) {
+  const mode = active.mode;
+  const guard = handler => (...args) => { if (active === session && active.voice === voice) return handler(...args); };
   const hooks = {
     message: guard(appendMessage), state: guard(setCallState), notice: guard(setCallNotice),
+    danger: guard(text => showDanger(active, text)), quiet: requestsQuiet,
     mic: guard(on => setToggle('#mic-toggle', on, on ? '마이크 끄기' : '마이크 켜기')),
-    sound: guard(on => setToggle('#audio-toggle', on, on ? '소리 켜짐' : '소리 꺼짐')),
-    disconnect: guard(text => disconnect(active, text)),
+    sound: guard(on => { active.sound = on; setToggle('#audio-toggle', on, on ? '소리 켜짐' : '소리 꺼짐'); }),
+    disconnect: guard(() => reconnect(active)),
   };
-  audio.muted = false;
-  messages.replaceChildren();
-  messageForm.reset();
-  $('#call-mode').textContent = `${modeLabels[mode]} · ${topicLabels[topic]}`;
-  $('#timer').textContent = '00:00';
+  closeVoice(active);
+  const voice = mode === 'live' ? new RealtimeVoice(active.topic, hooks, audio) : new DemoVoice(active.topic, hooks);
+  active.voice = voice;
+  active.voiceUntil = null;
+  audio.muted = active.sound === false;
+  voice.sound = active.sound !== false;
+  $('#call-mode').textContent = `${modeLabels[mode]} · ${topicLabels[active.topic]}`;
   fallbackButton.hidden = true;
-  endButton.querySelector('span').textContent = '연결 취소';
-  setCallNotice('');
+  resumeButton.hidden = true;
+  endButton.querySelector('span').textContent = active.started ? '도착했어요' : '연결 취소';
+  setCallNotice(retrying ? '음성 연결을 복구하고 있어요…' : '');
   setCallState('connecting');
   setCallControls(false);
-  hooks.mic(false);
-  hooks.sound(true);
-  if (!callDialog.open) callDialog.showModal();
-
   try {
-    active.voice = mode === 'live' ? new RealtimeVoice(topic, hooks, audio) : new DemoVoice(topic, hooks);
-    if (mode === 'live') await active.voice.connect();
-    if (session !== active) return;
-    active.started = Date.now();
+    if (mode === 'live') await voice.connect();
+    if (session !== active || active.voice !== voice) return false;
+    active.started ??= Date.now();
+    active.voiceUntil = Date.now() + maxSeconds * 1000;
+    active.limitAnnounced = false;
+    checkpoint(active);
     setCallControls(true);
     endButton.querySelector('span').textContent = '도착했어요';
-    active.voice.start();
+    hooks.mic(false);
+    hooks.sound(active.sound !== false);
+    voice.start(resuming, active.micEnabled ?? (mode === 'live'));
     keepScreenAwake(active);
-    active.clock = setInterval(() => {
-      const seconds = Math.floor((Date.now() - active.started) / 1000);
-      $('#timer').textContent = formatTime(Math.min(seconds, maxSeconds));
-      if (seconds >= maxSeconds) finishCall();
-    }, 1000);
+    return true;
   } catch (error) {
-    active.voice?.close();
-    if (session !== active) return;
-    active.started = null;
+    if (session !== active || active.voice !== voice) return false;
+    closeVoice(active);
+    if (retrying) return false;
     setCallControls(false);
     setCallState('failed');
     setCallNotice(error.name === 'TimeoutError' ? '음성 연결 시간이 초과됐어요. 다시 시도해 주세요.' : error.message);
-    fallbackButton.hidden = mode !== 'live';
-    endButton.querySelector('span').textContent = '닫기';
+    fallbackButton.hidden = mode !== 'live' || Boolean(active.started);
+    resumeButton.textContent = '음성 다시 연결';
+    resumeButton.hidden = false;
+    return false;
   }
+}
+
+function openCall(baseline, mode) {
+  const active = { baseline, mode, topic, id: crypto.randomUUID(), sound: true };
+  session = active;
+  checkpoint(active);
+  recordWalk(active, 'open');
+  active.heartbeat = setInterval(() => { checkpoint(active); recordWalk(active, 'open'); }, 20000);
+  active.clock = setInterval(() => updateClock(active), 1000);
+  messages.replaceChildren();
+  messageForm.reset();
+  $('#timer').textContent = '00:00';
+  callDialog.classList.remove('danger');
+  callDialog.showModal();
+  return connectVoice(active);
 }
 
 function releaseCall(active) {
   clearInterval(active.clock);
-  active.voice?.close();
+  clearInterval(active.heartbeat);
+  closeVoice(active);
   active.wakeLock?.release().catch(() => {});
 }
 
-function finishCall() {
+function finishCall(leaving = false) {
   const active = session;
   if (!active) return;
   session = null;
+  recordWalk(active, leaving || !active.started ? 'interrupted' : 'arrived', leaving);
   releaseCall(active);
   callDialog.close();
   messages.replaceChildren();
   messageForm.reset();
-  if (!active.started) return showBefore();
-  draft = { ...active.baseline, id: active.id, mode: active.mode, topic: active.topic,
-    duration: Math.min(maxSeconds, Math.floor(((active.ended ?? Date.now()) - active.started) / 1000)), answers: {} };
-  persistDraft();
+  if (active.started) {
+    draft = { ...active.baseline, id: active.id, mode: active.mode, topic: active.topic,
+      duration: Math.min(maxWalkSeconds, Math.max(0, Math.floor((Date.now() - active.started) / 1000))), answers: {}, interrupted: leaving };
+    persistDraft();
+  }
+  checkpoint(null);
   updateStartButtons();
-  showAfter();
+  if (!leaving && draft) showAfter();
 }
 
 function showAfter() {
   afterForm.reset();
+  $('#after-title').textContent = draft.interrupted ? '중간에 끝난 동행은 어땠나요?' : '오늘 동행은 어땠나요?';
   for (const [name, value] of Object.entries(draft.answers)) {
     const group = afterForm.elements.namedItem(name);
     if (group) group.value = String(value);

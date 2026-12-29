@@ -133,8 +133,13 @@ select { width: 100%; min-height: 42px; padding: 8px 10px; margin-top: 7px; colo
 #survey-error { color: #a32644; }
 .text-button { color: var(--violet-dark); border: 0; background: transparent; padding: 12px 8px 3px; display: block; margin: 0 auto; font-size: 13px; }
 .call-modal { width: min(520px, calc(100% - 28px)); }
-.call-modal[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+.call-modal[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-auto-rows: auto; }
 .call-scroll { min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
+.call-safety { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.call-safety .button { flex: 1 1 auto; min-height: 44px; padding-inline: 9px; }
+.call-modal.danger .call-safety { padding: 9px; border: 2px solid #bc4059; border-radius: 12px; background: #fff2f4; }
+.call-modal.danger .call-safety a { flex-basis: 100%; background: #a52b46; color: white; }
+#location-text { width: 100%; margin-top: 6px; font: inherit; color: var(--ink); padding: 9px; border: 1px solid var(--line); border-radius: 9px; overflow-wrap: anywhere; resize: vertical; }
 .timer { border-radius: 100px; background: var(--soft); padding: 6px 10px; font-size: 13px; color: var(--violet-dark); font-variant-numeric: tabular-nums; }
 .call-visual { display: grid; justify-items: center; gap: 9px; margin: 16px auto; }
 .call-orb { width: 69px; height: 69px; border-radius: 50%; }

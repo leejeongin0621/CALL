@@ -1,13 +1,13 @@
 const greetings = {
-  day: '안녕하세요, 달이예요. 집에 가는 길에 잠깐 이야기할까요? 오늘 하루 가장 기억에 남는 일이 뭐였어요?',
-  light: '안녕하세요, 달이예요. 걸으면서 가벼운 이야기 하나 해볼까요? 요즘 자주 생각나는 간식이 있어요?',
-  calm: '안녕하세요, 달이예요. 편하게 걸으면서 이야기해요. 지금 마음을 한 단어로 표현하면 어떤가요?',
+  day: '안녕하세요, 달이예요. 오늘 하루의 하이라이트 하나만 고른다면 뭐가 떠올라요?',
+  light: '달이예요. 우리 귀갓길 라디오 첫 주제예요. 평생 야식 하나만 먹을 수 있다면 뭘 고를 거예요?',
+  calm: '안녕하세요, 달이예요. 오늘은 걸음에 맞춰 천천히 가요. 말하고 싶어지면 편하게 말 걸어 주세요.',
 };
 
 const replies = {
-  day: ['이야기해 줘서 고마워요. 오늘 중에 잠깐이라도 기분이 나아졌던 순간이 있었어요?', '오늘 하루 여기까지 온 것도 수고했어요. 집에 도착하면 무엇부터 하고 싶어요?'],
-  light: ['집에 가서 맛있는 걸 먹는 상상을 하면 발걸음이 조금 가벼워지더라고요. 단 간식과 짭짤한 간식 중 어느 쪽이에요?', '가벼운 질문 하나 더 해볼까요? 하루 쉴 수 있다면 집에서 쉬기와 산책하기 중 뭐가 좋아요?'],
-  calm: ['그 마음을 말로 꺼내줘서 고마워요. 잠깐 말이 없어도 괜찮아요. 지금은 어떤 이야기가 편할까요?', '편한 만큼만 이야기해요. 집에 가면 기분이 조금 편해지는 나만의 습관이 있어요?'],
+  day: ['오늘의 엔딩 크레딧에 넣고 싶은 장면 하나만 고르면 뭐예요?', '이제 슬슬 오늘의 퇴근 도장 꾹 찍을 시간이네요.', '집에 도착해서 제일 먼저 하고 싶은 일은 뭐예요?'],
+  light: ['갑자기 내일이 공휴일이 된다면 늦잠과 맛있는 아침 중 뭐가 먼저예요?', '오늘 귀갓길 라디오는 취향 조사 중입니다. 평생 여름과 평생 겨울, 어느 쪽이에요?', '잠깐 쉬어가는 순서예요. 오늘 박수 한 번 받고 갈 사람은 바로 지금 걷고 있는 분입니다.', '지도에 없는 동네에 딱 한 가게를 열 수 있다면 어떤 가게를 열 거예요?'],
+  calm: ['편한 만큼만 천천히 이야기해도 좋아요.', '집에 가면 기분이 조금 편해지는 나만의 습관이 있어요?', '오늘 걷는 길만큼은 조금 느긋해도 괜찮아요.'],
 };
 
 export class DemoVoice {
@@ -57,6 +57,11 @@ export class DemoVoice {
 
   answer(text) {
     this.stopSpeech();
+    if (this.hooks.quiet(text)) return this.say('좋아요. 먼저 말 걸고 싶어질 때까지 조용히 같이 걸어요.');
+    if (/그냥\s*(?:들어|듣)|내\s*얘기만\s*들어/.test(text)) return this.say('좋아요. 저는 편하게 듣고 있을게요.');
+    if (/피곤|지쳤|에너지가\s*없/.test(text)) return this.say('앗, 오늘 에너지를 다 썼나 봐요. 집에 가면 아무것도 안 해도 되는 이용권 하나 드릴게요.');
+    if (/치킨/.test(text)) return this.say('강력한 후보다. 평생 치킨이면 생일에도 치킨 케이크 먹어야 하는 거 아니에요?');
+    if (/심심|지루|\d+\s*분(?:이나|\s*남)/.test(text)) return this.say('그럼 우리 귀갓길 라디오 할까요? 평생 야식을 하나만 고를 수 있다면 뭐예요?');
     if (/무섭|불안|긴장|걱정/.test(text)) {
       this.say('지금 마음이 편치 않군요. 편한 만큼 이야기해도 괜찮아요. 잠깐 가벼운 다른 이야기로 바꿔볼까요?');
       return;
@@ -68,6 +73,7 @@ export class DemoVoice {
 
   sendText(text) {
     this.hooks.message('user', text);
+    if (this.hooks.danger(text)) return true;
     this.answer(text);
     return true;
   }
@@ -198,7 +204,12 @@ export class RealtimeVoice {
       this.playAudio();
     };
     peer.onconnectionstatechange = () => {
-      if (!signal.aborted && peer.connectionState === 'failed' && this.ready) this.hooks.disconnect('음성 연결이 끊겼어요.');
+      clearTimeout(this.connectionGrace);
+      if (signal.aborted || !this.ready) return;
+      if (peer.connectionState === 'failed') this.hooks.disconnect('음성 연결이 끊겼어요.');
+      if (peer.connectionState === 'disconnected') {
+        this.connectionGrace = setTimeout(() => this.hooks.disconnect('음성 연결이 끊겼어요.'), 5000);
+      }
     };
     const channel = this.channel = peer.createDataChannel('oai-events');
     channel.onclose = () => {
@@ -239,10 +250,11 @@ export class RealtimeVoice {
     this.ready = true;
   }
 
-  start() {
-    this.track.enabled = true;
-    this.hooks.mic(true);
-    this.requestResponse('한국어로 달이라고 짧게 소개하고 지정된 주제의 편한 질문 하나로 먼저 대화를 시작해.');
+  start(resuming = false, micEnabled = true) {
+    this.track.enabled = micEnabled;
+    this.hooks.mic(micEnabled);
+    if (resuming) return this.refreshState();
+    this.requestResponse('너는 유쾌한 한국어 귀갓길 친구 달이야. 달이라고 짧게 소개한 뒤 지정된 주제로 편한 이야기 한 마디를 먼저 건네.');
   }
 
   send(data) {
@@ -261,7 +273,8 @@ export class RealtimeVoice {
   }
 
   sendText(text) {
-    if (this.busy || this.userSpeaking || this.playing) {
+    if (this.hooks.danger(text)) return true;
+    if (this.busy || this.userSpeaking || this.playing || this.transcribing) {
       this.hooks.notice('현재 대화가 끝나면 메시지를 보낼 수 있어요.');
       return false;
     }
@@ -269,6 +282,7 @@ export class RealtimeVoice {
       type: 'message', role: 'user', content: [{ type: 'input_text', text }],
     } })) return false;
     this.chimed = false;
+    this.quiet = this.hooks.quiet(text);
     this.hooks.message('user', text);
     this.hooks.notice('');
     return this.requestResponse();
@@ -282,7 +296,24 @@ export class RealtimeVoice {
         break;
       case 'input_audio_buffer.speech_stopped':
         this.userSpeaking = false;
-        this.busy = true;
+        this.transcribing = true;
+        clearTimeout(this.transcriptTimer);
+        this.transcriptTimer = setTimeout(() => this.transcriptionFailed(), 9000);
+        break;
+      case 'conversation.item.input_audio_transcription.completed': {
+        const text = event.transcript?.trim();
+        clearTimeout(this.transcriptTimer);
+        this.transcribing = false;
+        if (text) {
+          this.hooks.message('user', text);
+          if (this.hooks.danger(text)) return;
+          this.quiet = this.hooks.quiet(text);
+          if (!this.userSpeaking) this.requestResponse();
+        }
+        break;
+      }
+      case 'conversation.item.input_audio_transcription.failed':
+        this.transcriptionFailed();
         break;
       case 'response.created':
         this.busy = true;
@@ -316,14 +347,26 @@ export class RealtimeVoice {
     if (!this.ready) return;
     if (this.userSpeaking) return this.hooks.state('hearing');
     if (this.playing) return this.hooks.state('speaking');
-    if (this.busy) return this.hooks.state('thinking');
+    if (this.busy || this.transcribing) return this.hooks.state('thinking');
     this.hooks.state(this.track.enabled ? 'listening' : 'idle');
-    if (!this.chimed && this.track.enabled && !this.audio.muted) {
+    if (!this.quiet && !this.chimed && this.track.enabled && !this.audio.muted) {
       this.promptTimer = setTimeout(() => {
         this.chimed = true;
-        this.requestResponse('잠깐 조용해졌어. 대답을 재촉하지 말고 걸으며 이야기할 만한 가벼운 주제를 한 문장으로 제안해.');
+        this.requestResponse('너는 유쾌한 한국어 귀갓길 친구 달이야. 대답을 재촉하지 말고 앞선 주제와 이어지는 가벼운 화제나 밸런스 게임 하나를 한 문장으로 제안해.');
       }, 40000);
     }
+  }
+
+  transcriptionFailed() {
+    clearTimeout(this.transcriptTimer);
+    this.transcribing = false;
+    this.hooks.notice('방금 말을 알아듣지 못했어요. 다시 말하거나 텍스트로 입력해 주세요. 112와 긴급 도움은 계속 사용할 수 있어요.');
+    this.refreshState();
+  }
+
+  announce(text) {
+    if (this.busy || this.playing || this.userSpeaking || this.transcribing) return false;
+    return this.requestResponse(`한국어로 다음 안내를 한 번만 자연스럽게 전달해. 다른 이야기로 넘어가지 마. ${text}`);
   }
 
   toggleMic() {
@@ -354,6 +397,8 @@ export class RealtimeVoice {
   close() {
     this.controller.abort();
     clearTimeout(this.promptTimer);
+    clearTimeout(this.connectionGrace);
+    clearTimeout(this.transcriptTimer);
     this.peer?.close();
     this.stream?.getTracks().forEach(track => track.stop());
     this.audio.pause();

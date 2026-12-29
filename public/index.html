@@ -81,15 +81,15 @@
             </article>
           </div>
         </section>
-        <section class="card safety-card" aria-labelledby="bells-title">
+        <section class="card safety-card" aria-labelledby="bells-title" data-bell-search>
           <div class="safety-header">
             <div class="companion-intro"><span class="orb safety-icon"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg></span><div><h2 id="bells-title">내 주변 안심벨 찾기</h2><p>현재 위치를 기준으로 가까운 안전비상벨을 확인해요.</p></div></div>
-            <button type="button" id="find-bells" class="button secondary"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg>현재 위치로 찾기</button>
+            <button type="button" data-bell-find class="button secondary"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg>현재 위치로 찾기</button>
           </div>
-          <p id="bells-status" class="safety-status" role="status" hidden></p>
-          <ul id="bells-list" class="bell-list" hidden></ul>
+          <p data-bell-status class="safety-status" role="status" hidden></p>
+          <ul data-bell-list class="bell-list" hidden></ul>
           <div class="safety-links">
-            <a id="nearby-map" target="_blank" rel="noopener noreferrer" hidden>지도에서 주변 안심벨 검색 ↗</a>
+            <a data-bell-map target="_blank" rel="noopener noreferrer" hidden>지도에서 주변 안심벨 검색 ↗</a>
             <a href="https://www.safemap.go.kr/main/smap_renewal.do" target="_blank" rel="noopener noreferrer">행정안전부 생활안전지도 ↗</a>
           </div>
         </section>
@@ -121,6 +121,9 @@
       <label class="select-field">귀갓길에 불안할 때 주로 하는 행동 <span>(선택)</span>
         <select name="habit"><option value="">선택해 주세요</option><option value="call">가족이나 친구에게 전화하기</option><option value="media">음악이나 영상 듣기</option><option value="route">밝거나 익숙한 길로 바꾸기</option><option value="other">그 외 방법</option><option value="none">특별히 하는 행동 없음</option></select>
       </label>
+      <label class="select-field">집까지 남은 시간
+        <select name="planned_minutes"><option value="5">약 5분</option><option value="10">약 10분</option><option value="15" selected>약 15분</option><option value="20">약 20분</option><option value="30">약 30분</option><option value="45">약 45분</option><option value="60">약 60분</option></select>
+      </label>
       <p id="before-note" class="form-note"></p>
       <button class="button primary modal-action" type="submit">동행 시작하기<svg class="icon"><use href="#arrow"/></svg></button>
     </form>
@@ -134,13 +137,46 @@
       <form id="message-form" class="message-form"><input type="text" name="message" maxlength="300" aria-label="텍스트로 이야기하기" placeholder="텍스트로 이야기하기" autocomplete="off" required><button class="icon-button" type="submit" aria-label="메시지 보내기"><svg class="icon"><use href="#arrow"/></svg></button></form>
       <p id="call-note" class="form-note" role="status" hidden></p>
     </div>
+    <div id="call-safety" class="call-safety" aria-label="긴급 도움">
+      <a class="button end-button" href="tel:112">112 전화</a>
+      <button type="button" class="button secondary" data-open="location-help">위치 문자</button>
+      <button type="button" class="button secondary" data-open="bell-help">안심벨</button>
+    </div>
     <div id="call-actions" class="call-actions">
       <button type="button" id="mic-toggle" class="button secondary" aria-pressed="false"><svg class="icon"><use href="#mic"/></svg><span>마이크 켜기</span></button>
       <button type="button" id="audio-toggle" class="button secondary" aria-pressed="true"><svg class="icon"><use href="#volume"/></svg><span>소리 켜짐</span></button>
     </div>
     <button type="button" id="demo-fallback" class="button secondary modal-action" hidden>브라우저 데모로 시작</button>
+    <button type="button" id="resume-call" class="button primary modal-action" hidden>음성 동행 계속하기</button>
     <button type="button" id="end-call" class="button end-button modal-action"><svg class="icon"><use href="#phone"/></svg><span>도착했어요</span></button>
     <audio id="remote-audio" autoplay playsinline></audio>
+  </dialog>
+
+  <dialog id="location-help" class="modal" aria-labelledby="location-help-title">
+    <div class="modal-heading"><div><h2 id="location-help-title">보호자에게 위치 보내기</h2><p>위치 문구를 만들어 휴대폰 문자 앱에서 직접 전송하세요.</p></div><button type="button" class="icon-button" data-close="location-help" aria-label="닫기"><svg class="icon"><use href="#x-icon"/></svg></button></div>
+    <a class="button end-button modal-action" href="tel:112">긴급하면 112 전화</a>
+    <button type="button" class="button secondary modal-action" id="prepare-location">현재 위치로 문자 만들기</button>
+    <p id="location-status" class="safety-status" role="status"></p>
+    <div id="location-draft" hidden>
+      <label class="select-field" for="location-text">문자 내용</label>
+      <textarea id="location-text" rows="4" readonly></textarea>
+      <div class="call-safety">
+        <button type="button" class="button secondary" id="copy-location">문구 복사</button>
+        <a id="open-sms" class="button primary" href="sms:">문자 앱 열기</a>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="bell-help" class="modal" data-bell-search aria-labelledby="bell-help-title">
+    <div class="modal-heading"><div><h2 id="bell-help-title">가까운 안심벨 보기</h2></div><button type="button" class="icon-button" data-close="bell-help" aria-label="닫기"><svg class="icon"><use href="#x-icon"/></svg></button></div>
+    <a class="button end-button modal-action" href="tel:112">긴급하면 112 전화</a>
+    <button type="button" data-bell-find class="button secondary modal-action">현재 위치로 찾기</button>
+    <p data-bell-status class="safety-status" role="status" hidden></p>
+    <ul data-bell-list class="bell-list" hidden></ul>
+    <div class="safety-links">
+      <a data-bell-map target="_blank" rel="noopener noreferrer" hidden>지도에서 주변 안심벨 검색 ↗</a>
+      <a href="https://www.safemap.go.kr/main/smap_renewal.do" target="_blank" rel="noopener noreferrer">행정안전부 생활안전지도 ↗</a>
+    </div>
   </dialog>
 
   <dialog id="after-dialog" class="modal" aria-labelledby="after-title">
