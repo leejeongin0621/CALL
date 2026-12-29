@@ -1,7 +1,7 @@
 FROM python:3.13-slim
 WORKDIR /app
 RUN pip install --no-cache-dir gunicorn==23.0.0
-COPY server.py ./
+COPY server.py dal_prompt.py ./
 COPY public/ ./public/
 ENV HOST=0.0.0.0 PORT=8000 SURVEY_DB=/data/surveys.sqlite3
 EXPOSE 8000
