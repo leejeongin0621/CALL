@@ -91,6 +91,17 @@ p, h1, h2, h3 { margin: 0; }
 .steps small { font-size: 12px; color: var(--muted); margin-top: 3px; }
 .privacy { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 7px; margin-top: 20px; }
 .privacy .icon { width: 16px; height: 16px; color: var(--violet); }
+.safety-card { margin-top: 17px; }
+.safety-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 13px; }
+.safety-header h2 { font-size: 17px; letter-spacing: -.045em; }
+.safety-icon { width: 42px; height: 42px; border-radius: 13px; }
+.safety-icon .icon { width: 20px; height: 20px; }
+.safety-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 13px; }
+.safety-links a, .bell-list a { color: var(--violet-dark); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+.safety-status { margin-top: 11px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+.bell-list { display: grid; gap: 8px; list-style: none; margin: 11px 0 0; padding: 0; }
+.bell-list li { padding: 10px 11px; border: 1px solid var(--line); border-radius: 9px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; }
+.bell-list small { display: block; color: var(--muted); margin-top: 2px; }
 
 .modal { color: var(--ink); background: white; border: 1px solid #e1d9f2; border-radius: 24px; width: min(500px, calc(100% - 28px)); max-height: min(90dvh, 870px); padding: 27px; box-shadow: 0 28px 85px #23134244; overscroll-behavior: contain; }
 .modal::backdrop { background: #17112c91; }

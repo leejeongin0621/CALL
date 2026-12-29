@@ -8,6 +8,7 @@
   <link rel="icon" href="/assets/moon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/safety-bells.js"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -25,6 +26,7 @@
     <symbol id="x-icon" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zm12 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></symbol>
     <symbol id="phone" viewBox="0 0 24 24"><path d="M3 14c-2 0-2-5 0-6 6-3 12-3 18 0 2 1 2 6 0 6h-4l-1-4a13 13 0 0 0-8 0l-1 4z"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
   </svg>
   <aside class="sidebar">
     <a class="brand" href="/" aria-label="달버디 홈"><span class="brand-mark"><svg class="icon"><use href="#moon"/></svg></span><span>달버디<small>DALBUDDY</small></span></a>
@@ -79,7 +81,19 @@
             </article>
           </div>
         </section>
-        <p class="privacy"><svg class="icon"><use href="#shield"/></svg>달버디는 위치를 수집하거나 대화 내용을 저장하지 않아요.</p>
+        <section class="card safety-card" aria-labelledby="bells-title">
+          <div class="safety-header">
+            <div class="companion-intro"><span class="orb safety-icon"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg></span><div><h2 id="bells-title">내 주변 안심벨 찾기</h2><p>현재 위치를 기준으로 가까운 안전비상벨을 확인해요.</p></div></div>
+            <button type="button" id="find-bells" class="button secondary"><svg class="icon" aria-hidden="true"><use href="#pin"/></svg>현재 위치로 찾기</button>
+          </div>
+          <p id="bells-status" class="safety-status" role="status" hidden></p>
+          <ul id="bells-list" class="bell-list" hidden></ul>
+          <div class="safety-links">
+            <a id="nearby-map" target="_blank" rel="noopener noreferrer" hidden>지도에서 주변 안심벨 검색 ↗</a>
+            <a href="https://www.safemap.go.kr/main/smap_renewal.do" target="_blank" rel="noopener noreferrer">행정안전부 생활안전지도 ↗</a>
+          </div>
+        </section>
+        <p class="privacy"><svg class="icon"><use href="#shield"/></svg>안심벨 검색에 쓴 현재 위치와 대화 내용은 달버디 서버에 저장되지 않아요.</p>
       </section>
 
       <section id="records-view" hidden aria-labelledby="records-heading">

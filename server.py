@@ -79,7 +79,7 @@ def send(start, status, body, content_type, headers=()):
     start(f'{status} {HTTPStatus(status).phrase}', [
         ('Content-Type', content_type), ('Content-Length', str(len(body))),
         ('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff'),
-        ('Referrer-Policy', 'same-origin'), ('Permissions-Policy', 'microphone=(self), camera=(), geolocation=()'),
+        ('Referrer-Policy', 'same-origin'), ('Permissions-Policy', 'microphone=(self), camera=(), geolocation=(self)'),
         ('Content-Security-Policy', "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"),
         *headers,
     ])
@@ -219,6 +219,11 @@ def application(environ, start):
             _, headers = participant(environ)
             enabled = bool(API_KEY and (PILOT_PASSWORD or local_request(environ)))
             return reply(start, {'live': enabled}, headers=headers)
+        if method == 'GET' and path == '/api/safety-bells':
+            dataset = PUBLIC / 'assets' / 'safety-bells.json.gz'
+            if not dataset.is_file():
+                return reply(start, {'bells': None})
+            return send(start, 200, dataset.read_bytes(), 'application/json; charset=utf-8', [('Content-Encoding', 'gzip')])
         if path == '/api/surveys':
             visitor, headers = participant(environ)
             if method == 'GET':
