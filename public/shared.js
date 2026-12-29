@@ -1,4 +1,4 @@
-export const topicLabels = { day: '오늘 하루', light: '가벼운 수다', calm: '마음 가다듬기' };
+export const topicLabels = { day: '오늘 하루', light: '가벼운 수다', calm: '마음 가다듬기', route: '시간·도착 안내' };
 export const modeLabels = { demo: '브라우저 데모', live: '실시간 AI 음성' };
 export const habitLabels = { '': '미응답', call: '전화', media: '음악·영상', route: '길 변경', other: '기타', none: '없음' };
 export const measures = {

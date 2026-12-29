@@ -68,7 +68,13 @@
                 <button type="button" data-topic="day" aria-pressed="true">오늘 하루</button>
                 <button type="button" data-topic="light" aria-pressed="false">가벼운 수다</button>
                 <button type="button" data-topic="calm" aria-pressed="false">마음 가다듬기</button>
+                <button type="button" data-topic="route" aria-pressed="false">시간·도착 안내</button>
               </div>
+              <div class="companion-settings">
+                <label>동행 캐릭터<select id="chosen-character"><option value="">기본 달이</option></select></label>
+                <label>대화 방식<select id="chosen-delivery" aria-describedby="delivery-hint"><option value="talk">대화 모드</option><option value="story">이야기 모드</option><option value="quiet">침묵 모드</option></select></label>
+              </div>
+              <div class="companion-settings-footer"><button id="edit-character" type="button" class="button secondary">내 캐릭터 만들기</button><p id="delivery-hint">통화처럼 짧게 말을 주고받아요.</p></div>
               <button class="button primary" data-start><svg class="icon"><use href="#mic"/></svg><span>음성 동행 시작</span></button>
             </article>
 
@@ -104,6 +110,24 @@
     </main>
   </div>
 
+  <dialog id="character-dialog" class="modal" aria-labelledby="character-title">
+    <form id="character-form">
+      <div class="modal-heading"><div><h2 id="character-title">내 캐릭터 만들기</h2><p>이 브라우저에 저장하고 다음 동행에서 불러와요.</p></div><button type="button" class="icon-button" data-close="character-dialog" aria-label="닫기"><svg class="icon"><use href="#x-icon"/></svg></button></div>
+      <label class="select-field">내 캐릭터<select id="character-edit-id"><option value="">새 캐릭터</option></select></label>
+      <label class="select-field">이름<input name="name" type="text" required maxlength="16" autocomplete="off" placeholder="예: 별이"></label>
+      <div class="character-fields">
+        <label class="select-field">성격<select name="role"><option value="friend">편한 친구</option><option value="neighbor">차분한 이웃</option><option value="quiet">말수 적은 동행인</option></select></label>
+        <label class="select-field">캐릭터 성별<select name="gender"><option value="neutral">설정하지 않음</option><option value="woman">여성 캐릭터</option><option value="man">남성 캐릭터</option></select></label>
+        <label class="select-field">나이대 분위기<select name="age"><option value="adult">성인</option><option value="young">젊은 성인</option><option value="mature">중장년</option></select></label>
+        <label class="select-field">음색<select name="voice"><option value="marin">부드러운 음색</option><option value="cedar">낮은 음색</option></select></label>
+        <label class="select-field">말투<select name="speech"><option value="polite">존댓말</option><option value="casual">반말</option></select></label>
+        <label class="select-field">어투<select name="tone"><option value="warm">친근하게</option><option value="plain">담백하게</option></select></label>
+      </div>
+      <p id="character-form-note" class="form-note" role="status" hidden></p>
+      <button class="button primary modal-action" type="submit">저장하고 선택</button>
+    </form>
+  </dialog>
+
   <dialog id="guide" class="modal" aria-labelledby="guide-title">
     <div class="modal-heading"><div><h2 id="guide-title">달버디 이용 안내</h2><p>귀갓길에 목소리로 함께하는 AI 동행이에요.</p></div><button class="icon-button" data-close="guide" aria-label="닫기"><svg class="icon"><use href="#x-icon"/></svg></button></div>
     <dl class="guide-list">
@@ -136,8 +160,9 @@
       <div id="call-actions" class="call-actions" aria-label="음성 설정">
         <button type="button" id="mic-toggle" class="button secondary" aria-pressed="false"><svg class="icon"><use href="#mic"/></svg><span>마이크 켜기</span></button>
         <button type="button" id="audio-toggle" class="button secondary" aria-pressed="true"><svg class="icon"><use href="#volume"/></svg><span>소리 켜짐</span></button>
-        <button type="button" id="quiet-toggle" class="button secondary" aria-pressed="false"><span>조용히 걷기</span></button>
+        <select id="call-delivery" aria-label="대화 방식"><option value="talk">대화 모드</option><option value="story">이야기 모드</option><option value="quiet">침묵 모드</option></select>
       </div>
+      <button id="stop-story" type="button" class="text-button" hidden>이야기 멈추기</button>
     </div>
     <div class="call-scroll">
       <div class="call-visual"><div id="call-orb" class="orb call-orb mascot-orb"><img src="/assets/dali-mascot.webp" alt="" width="69" height="69"></div><p id="call-state" role="status"></p></div>

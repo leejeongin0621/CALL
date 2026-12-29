@@ -23,7 +23,7 @@ from urllib.parse import parse_qs
 from urllib.request import Request, urlopen
 from wsgiref.simple_server import WSGIServer, make_server
 
-from dal_prompt import INSTRUCTIONS, TOPICS
+from dal_prompt import INSTRUCTIONS, TOPICS, character_instructions
 
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / 'public'
@@ -196,18 +196,19 @@ def create_call(environ, visitor):
     if not PILOT_PASSWORD and not local_request(environ):
         raise ApiError(403, '외부에서 AI 음성을 이용하려면 체험용 암호가 필요합니다.')
     sdp = read_body(environ, 65536, 'application/sdp')
-    topic = parse_qs(environ.get('QUERY_STRING', '')).get('topic', ['day'])[0]
+    query = parse_qs(environ.get('QUERY_STRING', ''))
+    topic = query.get('topic', ['day'])[0]
     if not sdp.startswith(b'v=0') or topic not in TOPICS:
         raise ApiError(400, '음성 연결 요청을 확인해 주세요.')
     settings = {
         'type': 'realtime', 'model': MODEL, 'output_modalities': ['audio'],
-        'instructions': f'{INSTRUCTIONS}\n첫 대화 주제: {TOPICS[topic]}',
+        'instructions': f'{INSTRUCTIONS}\n첫 대화 주제: {TOPICS[topic]}{character_instructions(query)}',
         'audio': {
             'input': {'noise_reduction': {'type': 'near_field'},
                       'transcription': {'model': 'gpt-transcribe', 'languages': ['ko']},
                       'turn_detection': {'type': 'semantic_vad', 'eagerness': 'medium', 'create_response': False,
                                          'interrupt_response': True}},
-            'output': {'voice': 'marin'},
+            'output': {'voice': 'cedar' if query.get('voice') == ['cedar'] else 'marin'},
         },
     }
     boundary = uuid.uuid4().hex

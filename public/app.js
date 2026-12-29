@@ -1,6 +1,7 @@
 import { api, element, formatDate, formatTime, measures, modeLabels, topicLabels } from './shared.js';
 import { DemoVoice, RealtimeVoice } from './voice.js';
 import { isUrgent, playNotice, primeNoticeAudio, requestsQuiet } from './urgent.js';
+import { deliveryLabels, modeCommand, setupCompanions } from './companions.js';
 
 const $ = selector => document.querySelector(selector);
 const beforeForm = $('#before-form');
@@ -10,6 +11,9 @@ const messageForm = $('#message-form');
 const messages = $('#messages');
 const audio = $('#remote-audio');
 const callActions = $('#call-actions');
+const deliveryControl = $('#call-delivery');
+const stopStoryButton = $('#stop-story');
+const companionSettings = setupCompanions();
 const endButton = $('#end-call');
 const emergencyButton = $('#emergency-call');
 const fallbackButton = $('#demo-fallback');
@@ -23,6 +27,7 @@ const states = {
   speaking: '달이가 말하고 있어요…', thinking: '달이가 답변을 준비하고 있어요…',
   idle: '마이크를 켜거나 텍스트로 이야기해 보세요.', failed: '실시간 음성을 연결하지 못했어요.',
   disconnected: '음성 대화가 종료됐어요.',
+  quiet: '말없이 동행 중이에요.',
 };
 
 let topic = 'day';
@@ -166,7 +171,7 @@ function setToggle(id, on, label) {
 
 function appendMessage(role, text) {
   const line = element('p', undefined, `message ${role}`);
-  line.append(element('b', role === 'user' ? '나' : '달이'), document.createTextNode(text));
+  line.append(element('b', role === 'user' ? '나' : session?.character.name || '달이'), document.createTextNode(text));
   messages.append(line);
   if (messages.children.length > 40) messages.firstElementChild.remove();
   messages.scrollTop = messages.scrollHeight;
@@ -186,6 +191,21 @@ async function keepScreenAwake(active) {
 function setCallControls(enabled) {
   callActions.hidden = !enabled;
   messageForm.hidden = !enabled;
+  stopStoryButton.hidden = !enabled || session?.delivery !== 'story';
+}
+
+function displayDelivery(active) {
+  deliveryControl.value = active.delivery;
+  stopStoryButton.hidden = callActions.hidden || active.delivery !== 'story';
+  $('#call-mode').textContent = `${modeLabels[active.mode]} · ${topicLabels[active.topic]} · ${deliveryLabels[active.delivery]}`;
+}
+
+function changeDelivery(active, value) {
+  if (active !== session || !active.voice || !Object.hasOwn(deliveryLabels, value) || active.delivery === value) return;
+  active.delivery = value;
+  displayDelivery(active);
+  setCallNotice(value === 'quiet' ? '대화·이야기 모드로 바꾸려면 버튼을 누르거나 모드 이름을 말해 주세요.' : '');
+  active.voice.setMode(value);
 }
 
 function closeVoice(active) {
@@ -225,11 +245,12 @@ function pauseForEmergencyCall() {
 
 function announce(active, notice) {
   if (active.help || !active.voice) return false;
-  if (active.sound === false) {
+  if (active.sound === false || active.delivery === 'quiet') {
     setCallNotice(notice);
     return true;
   }
   if (active.mode === 'demo') {
+    if (active.delivery === 'story' && active.voice.utterance) return false;
     active.voice.stopSpeech();
     active.voice.say(notice);
     return true;
@@ -245,13 +266,16 @@ function updateClock(active) {
   $('#timer').textContent = formatTime(seconds);
   if (active.voice && !active.help && active.voiceUntil && Date.now() >= active.voiceUntil) {
     active.voiceUntil = null;
-    pauseVoice(active, '이번 음성 연결 시간이 끝났어요. 아직 걷는 중이면 동행을 계속할 수 있어요.', '음성 동행 계속하기');
+    pauseVoice(active, '이번 음성 연결 시간이 끝났어요. 아직 걷는 중이면 동행을 계속할 수 있어요.', '음성 동행 계속하기', active.delivery !== 'quiet');
     return;
   }
   if (active.voiceUntil && active.voiceUntil - Date.now() <= 60000 && !active.limitAnnounced) {
     active.limitAnnounced = announce(active, '음성 연결이 약 1분 뒤 끝나요. 아직 걷는 중이면 끝난 뒤 동행을 계속할 수 있어요.');
   } else if (seconds >= active.baseline.planned_minutes * 60 && !active.arrivalAsked) {
     active.arrivalAsked = announce(active, '도착할 시간이 되었어요. 집에 도착했나요? 아직 걷는 중이라면 그대로 같이 갈게요.');
+  } else if (active.topic === 'route' && !active.midpointAnnounced && seconds >= active.baseline.planned_minutes * 30
+             && seconds < active.baseline.planned_minutes * 60) {
+    active.midpointAnnounced = announce(active, `출발할 때 입력한 시간의 절반이 지났어요. 입력한 시간 기준으로 약 ${Math.ceil(active.baseline.planned_minutes / 2)}분 남았어요.`);
   }
 }
 
@@ -262,7 +286,7 @@ async function reconnect(active) {
   closeVoice(active);
   setCallControls(false);
   const notice = '음성 연결이 잠시 끊겼어요. 다시 연결하고 있어요.';
-  if (active.sound !== false) playNotice(notice);
+  if (active.sound !== false && active.delivery !== 'quiet') playNotice(notice);
   for (let attempt = 0; attempt < 2 && session === active && active.reconnecting === retry; attempt++) {
     if (await connectVoice(active, true, true)) {
       active.reconnecting = null;
@@ -272,7 +296,7 @@ async function reconnect(active) {
   }
   if (session !== active || active.reconnecting !== retry) return;
   active.reconnecting = null;
-  pauseVoice(active, '음성 연결을 복구하지 못했어요. 화면에서 다시 연결할 수 있어요. 긴급하면 아래의 112 전화 버튼을 누르세요.', '음성 다시 연결');
+  pauseVoice(active, '음성 연결을 복구하지 못했어요. 화면에서 다시 연결할 수 있어요. 긴급하면 아래의 112 전화 버튼을 누르세요.', '음성 다시 연결', active.delivery !== 'quiet');
 }
 
 async function connectVoice(active, resuming = false, retrying = false) {
@@ -287,23 +311,26 @@ async function connectVoice(active, resuming = false, retrying = false) {
         return true;
       }
       return false;
-    }), quiet: guard(text => {
-      active.quiet = requestsQuiet(text);
-      setToggle('#quiet-toggle', active.quiet, active.quiet ? '조용히 걷는 중' : '조용히 걷기');
-      return active.quiet;
+    }), command: guard(text => {
+      const requestedMode = modeCommand(text) || (requestsQuiet(text) ? 'quiet' : null);
+      if (!requestedMode) return false;
+      changeDelivery(active, requestedMode);
+      return true;
     }),
+    stopStory: guard(value => changeDelivery(active, value)),
     mic: guard(on => setToggle('#mic-toggle', on, on ? '마이크 끄기' : '마이크 켜기')),
     sound: guard(on => { active.sound = on; setToggle('#audio-toggle', on, on ? '소리 켜짐' : '소리 꺼짐'); }),
     disconnect: guard(() => reconnect(active)),
   };
   closeVoice(active);
-  const voice = mode === 'live' ? new RealtimeVoice(active.topic, hooks, audio) : new DemoVoice(active.topic, hooks);
+  const voice = mode === 'live' ? new RealtimeVoice(active.topic, hooks, audio, active.character, active.delivery)
+    : new DemoVoice(active.topic, hooks, active.character, active.delivery);
   active.voice = voice;
   active.voiceUntil = null;
   audio.muted = active.sound === false;
   voice.sound = active.sound !== false;
-  voice.quiet = Boolean(active.quiet);
-  $('#call-mode').textContent = `${modeLabels[mode]} · ${topicLabels[active.topic]}`;
+  displayDelivery(active);
+  $('#call-title').textContent = active.character.id ? `${active.character.name} · 동행 중` : '달이와 동행 중';
   fallbackButton.hidden = true;
   resumeButton.hidden = true;
   endButton.querySelector('span').textContent = active.started ? '도착했어요' : '연결 취소';
@@ -321,7 +348,6 @@ async function connectVoice(active, resuming = false, retrying = false) {
     endButton.querySelector('span').textContent = '도착했어요';
     hooks.mic(false);
     hooks.sound(active.sound !== false);
-    setToggle('#quiet-toggle', Boolean(active.quiet), active.quiet ? '조용히 걷는 중' : '조용히 걷기');
     voice.start(resuming, active.micEnabled ?? (mode === 'live'));
     keepScreenAwake(active);
     return true;
@@ -340,7 +366,7 @@ async function connectVoice(active, resuming = false, retrying = false) {
 }
 
 function openCall(baseline, mode) {
-  const active = { baseline, mode, topic, id: crypto.randomUUID(), sound: true };
+  const active = { baseline, mode, topic, id: crypto.randomUUID(), sound: true, ...companionSettings() };
   session = active;
   checkpoint(active);
   recordWalk(active, 'open');
@@ -489,14 +515,8 @@ resumeButton.addEventListener('click', () => {
 });
 $('#mic-toggle').addEventListener('click', () => session?.voice?.toggleMic());
 $('#audio-toggle').addEventListener('click', () => session?.voice?.toggleSound());
-$('#quiet-toggle').addEventListener('click', () => {
-  if (!session?.voice) return;
-  session.quiet = !session.quiet;
-  session.voice.quiet = session.quiet;
-  session.voice.refreshState?.();
-  setToggle('#quiet-toggle', session.quiet, session.quiet ? '조용히 걷는 중' : '조용히 걷기');
-  setCallNotice(session.quiet ? '달이가 먼저 말을 걸지 않아요. 이야기하고 싶을 때 편하게 말해 주세요.' : '');
-});
+deliveryControl.addEventListener('change', () => { if (session) changeDelivery(session, deliveryControl.value); });
+stopStoryButton.addEventListener('click', () => { if (session) changeDelivery(session, 'quiet'); });
 messageForm.addEventListener('submit', event => {
   event.preventDefault();
   const text = messageForm.elements.message.value.trim();

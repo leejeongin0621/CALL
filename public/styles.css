@@ -85,6 +85,12 @@ p, h1, h2, h3 { margin: 0; }
 .topics { display: flex; flex-wrap: wrap; gap: 7px; }
 .topics button { border-radius: 100px; border: 1px solid var(--line); background: white; color: var(--muted); min-height: 36px; padding: 4px 11px; font-size: 12px; font-weight: 650; }
 .topics button:hover, .topics [aria-pressed="true"] { background: var(--soft); border-color: #dcccff; color: var(--violet-dark); }
+.companion-settings, .character-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.companion-settings label { font-weight: 750; font-size: 13px; }
+.companion-settings-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.companion-settings-footer p { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.character-fields .select-field { margin-top: 10px; }
+.select-field input { width: 100%; min-height: 42px; padding: 8px 10px; margin-top: 7px; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; }
 .steps { padding: 0; margin: 15px 0 0; display: grid; gap: 11px; list-style: none; }
 .steps li { display: flex; align-items: center; gap: 10px; }
 .steps li > span { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 9px; background: #f3effe; color: var(--violet); }
@@ -155,6 +161,7 @@ select { width: 100%; min-height: 42px; padding: 8px 10px; margin-top: 7px; colo
 .call-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
 .call-actions .button { min-height: 39px; padding-inline: 4px; gap: 4px; font-size: 12px; }
 .call-actions .icon { width: 14px; height: 14px; }
+.call-actions select { margin: 0; min-width: 0; padding: 4px; font-size: 12px; color: var(--violet-dark); border-color: #e6ddfb; background: #f7f4ff; }
 .call-modal .modal-action { margin-top: 9px; }
 .success-modal { text-align: center; }
 .success-modal .orb { margin: 0 auto 14px; }
@@ -210,7 +217,7 @@ th { color: var(--muted); background: #f8f7fc; }
   .hero p { font-size: 13px; }
   .dashboard { margin-top: 23px; }
   .dashboard h2 { font-size: 20px; }
-  .message-form input, .select-field select { font-size: 16px; }
+  .message-form input, .select-field select, .select-field input, .companion-settings select { font-size: 16px; }
   .message-form .icon-button { width: 44px; height: 44px; }
   .call-actions .button, .rating-options span { min-height: 44px; }
   .topics button { min-height: 42px; }
@@ -238,6 +245,10 @@ th { color: var(--muted); background: #f8f7fc; }
   .table-container td { display: grid; gap: 4px; padding: 8px 10px; overflow-wrap: anywhere; }
   .table-container td:first-child, .table-container .empty-row td { grid-column: 1 / -1; background: #f8f7fc; }
   .mobile-cell-label { display: block; color: var(--muted); font-size: 11px; }
+}
+@media (max-width: 400px) {
+  .call-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .call-actions select { grid-column: 1 / -1; font-size: 16px; }
 }
 @media (max-height: 530px) {
   .call-visual { display: flex; justify-content: center; margin: 8px auto; }

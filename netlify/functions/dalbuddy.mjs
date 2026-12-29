@@ -7,7 +7,7 @@ import { walkStore, scores, surveyFields, walkFields } from '../lib/walk-store.m
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const MODES = ['demo', 'live'];
-const TOPICS = ['day', 'light', 'calm'];
+const TOPICS = ['day', 'light', 'calm', 'route'];
 const HABITS = ['', 'call', 'media', 'route', 'other', 'none'];
 const SECURITY = {
   'Cache-Control': 'no-store',
@@ -75,20 +75,24 @@ async function createCall(request, url, visitor, env) {
   const topic = url.searchParams.get('topic') || 'day';
   if (!sdp.startsWith('v=0') || !TOPICS.includes(topic)) throw new ApiError(400, '음성 연결 요청을 확인해 주세요.');
   const prompt = JSON.parse(await file('dal_prompt.json'));
+  const character = Object.entries(prompt.character_options).map(([field, choices]) => {
+    const selected = url.searchParams.get(field);
+    return Object.hasOwn(choices, selected) ? choices[selected] : Object.values(choices)[0];
+  });
   const form = new FormData();
   form.set('sdp', sdp);
   form.set('session', JSON.stringify({
     type: 'realtime',
     model: env.OPENAI_REALTIME_MODEL || 'gpt-realtime-2.1-mini',
     output_modalities: ['audio'],
-    instructions: `${prompt.instructions.join('\n')}\n첫 대화 주제: ${prompt.topics[topic]}`,
+    instructions: `${prompt.instructions.join('\n')}\n첫 대화 주제: ${prompt.topics[topic]}\n캐릭터 설정을 일반 대화 예시의 말투보다 우선 적용한다. 안전 규칙은 계속 지킨다.\n${character.join('\n')}`,
     audio: {
       input: {
         noise_reduction: { type: 'near_field' },
         transcription: { model: 'gpt-transcribe', languages: ['ko'] },
         turn_detection: { type: 'semantic_vad', eagerness: 'medium', create_response: false, interrupt_response: true },
       },
-      output: { voice: 'marin' },
+      output: { voice: url.searchParams.get('voice') === 'cedar' ? 'cedar' : 'marin' },
     },
   }));
   const upstream = await fetch('https://api.openai.com/v1/realtime/calls', {
