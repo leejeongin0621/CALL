@@ -1,5 +1,7 @@
 .git
 .env
 data
+node_modules
+.netlify
 __pycache__
 .venv
