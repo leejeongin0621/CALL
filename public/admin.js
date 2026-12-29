@@ -73,7 +73,13 @@ async function loadData() {
   status.textContent = '응답을 불러오는 중이에요…';
   refresh.disabled = true;
   try {
-    const { surveys, walkCounts } = await api(`/admin/data${query}`, { signal: controller.signal });
+    const { surveys, walkCounts, storage } = await api(`/admin/data${query}`, { signal: controller.signal });
+    if (storage === false) {
+      document.querySelector('.admin-toolbar').hidden = true;
+      document.querySelector('.table-card').hidden = true;
+      status.textContent = '백엔드가 연결되면 설문 집계와 CSV 다운로드를 이용할 수 있어요.';
+      return;
+    }
     renderMetrics(surveys, walkCounts);
     renderRows(surveys);
     status.textContent = `${surveys.length}건의 응답을 불러왔어요.`;

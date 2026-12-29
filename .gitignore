@@ -1,4 +1,5 @@
 /.env
 /data/
+/public/_redirects
 /__pycache__/
 /.venv/

@@ -1,0 +1,30 @@
+[build]
+  publish = "public"
+  command = "python3 build_netlify.py"
+
+[[redirects]]
+  from = "/records"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/api/config"
+  to = "/netlify-preview.json"
+  status = 200
+
+[[redirects]]
+  from = "/admin/data"
+  to = "/netlify-preview.json"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Permissions-Policy = "microphone=(self), camera=(), geolocation=(self)"
+    Referrer-Policy = "same-origin"
+    X-Content-Type-Options = "nosniff"

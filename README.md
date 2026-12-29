@@ -40,6 +40,20 @@ python server.py
 
 ## 배포
 
+### Netlify 웹 화면
+
+Netlify 프로젝트의 Production branch를 `main`으로 연결하면 `leejeongin0621/CALL`의 해당 브랜치에 push할 때 자동으로 빌드됩니다. 저장소 루트의 `netlify.toml`이 `public`을 게시 폴더로 지정하고 `/records`와 `/admin`을 해당 화면에 연결합니다. 프로젝트 주소는 [moonbuddy.netlify.app](https://moonbuddy.netlify.app)입니다.
+
+환경 변수를 추가하기 전에는 브라우저 데모, 긴급 도움, 설문 화면을 체험할 수 있습니다. 기록과 운영자 화면에는 서버 연결이 필요하다는 안내가 표시됩니다.
+
+#### 설문·운영자 기능과 실시간 AI 연결
+
+1. 아래 Docker 호스팅 안내를 따라 같은 버전의 서버를 HTTPS로 배포합니다. 서버의 `PUBLIC_ORIGIN`은 `https://moonbuddy.netlify.app`로 설정합니다. SQLite 파일이 유지되도록 영구 디스크를 연결합니다.
+2. Netlify의 환경 변수에서 Production 빌드에 `DALBUDDY_BACKEND_URL`을 설정합니다. 값은 Docker 서버의 HTTPS 주소입니다. 예를 들어 `https://dalbuddy-api.example.com`입니다. 경로나 API 키를 포함하지 않습니다.
+3. 다음 빌드에서 Netlify가 API와 운영자 경로를 Docker 서버에 연결합니다. 운영자 및 참여자 암호와 `OPENAI_API_KEY`는 Docker 서버 환경 변수에 설정합니다. 참여자 주소에서 동행과 설문 제출을 실행한 뒤 운영자 화면과 CSV에서 저장 결과를 확인합니다.
+
+`DALBUDDY_BACKEND_URL`을 바꾼 뒤에는 새 배포가 필요합니다. [Netlify 파일 기반 설정](https://docs.netlify.com/build/configure-builds/file-based-configuration/) · [Netlify 프록시 라우팅](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/)
+
 ### 주변 안심벨
 
 메인 화면 하단의 ‘현재 위치로 찾기’는 사용자가 버튼을 누른 뒤 브라우저 위치 권한을 요청합니다. 인앱 거리 계산은 브라우저 안에서 수행합니다. ‘지도에서 주변 안심벨 검색’을 열면 지도 서비스에 현재 위치를 약 100m 단위로 반올림한 지도 중심 좌표가 전달됩니다. 위치 권한 없이도 생활안전지도에서 지역을 검색할 수 있습니다.

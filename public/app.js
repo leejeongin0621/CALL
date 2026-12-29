@@ -29,13 +29,15 @@ let session = null;
 let starting = false;
 let draft = getDraft();
 let liveAvailable = false;
+let storageAvailable = true;
 
 const configReady = api('/api/config').then(config => {
   liveAvailable = config.live;
+  storageAvailable = config.storage !== false;
 }).catch(() => {}).finally(() => {
   const badge = $('#mode-badge');
   badge.classList.toggle('live', liveAvailable);
-  badge.lastChild.textContent = liveAvailable ? '실시간 AI 음성' : '브라우저 데모';
+  badge.lastChild.textContent = liveAvailable ? '실시간 AI 음성' : storageAvailable ? '브라우저 데모' : '화면 체험용';
 });
 
 function walkData(active, status) {
@@ -43,6 +45,7 @@ function walkData(active, status) {
 }
 
 function recordWalk(active, status, leaving = false) {
+  if (!storageAvailable) return;
   const body = JSON.stringify(walkData(active, status));
   if (leaving && navigator.sendBeacon?.('/api/walk', new Blob([body], { type: 'application/json' }))) return;
   return api('/api/walk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })
@@ -50,6 +53,7 @@ function recordWalk(active, status, leaving = false) {
 }
 
 function checkpoint(active) {
+  if (!storageAvailable) return;
   try {
     if (active) sessionStorage.setItem(walkKey, JSON.stringify({ ...walkData(active, 'open'), started: active.started, seen: Date.now() }));
     else sessionStorage.removeItem(walkKey);
@@ -59,6 +63,7 @@ function checkpoint(active) {
 }
 
 function recoverWalk() {
+  if (!storageAvailable) return;
   let saved;
   try { saved = JSON.parse(sessionStorage.getItem(walkKey)); } catch { return; }
   if (!saved) return;
@@ -76,6 +81,7 @@ function getDraft() {
 }
 
 function persistDraft() {
+  if (!storageAvailable) return;
   try {
     if (draft) sessionStorage.setItem(draftKey, JSON.stringify(draft));
     else sessionStorage.removeItem(draftKey);
@@ -136,7 +142,8 @@ function showBefore() {
   if (draft) return showAfter();
   $('#before-note').textContent = liveAvailable
     ? '마이크를 허용하면 음성이 OpenAI로 전송돼 실시간 대화가 시작돼요.'
-    : '브라우저 음성 기능과 미리 준비된 답변으로 동행을 체험해요. 텍스트로도 대화할 수 있어요.';
+    : '브라우저 음성 기능과 미리 준비된 답변으로 동행을 체험해요. 텍스트로도 대화할 수 있어요.'
+      + (storageAvailable ? '' : ' 이 화면에서는 동행과 설문 기록이 저장되지 않아요.');
   $('#before-dialog').showModal();
 }
 
@@ -381,6 +388,9 @@ function showAfter() {
     if (group) group.value = String(value);
   }
   $('#survey-error').hidden = true;
+  $('#survey-preview-note').hidden = storageAvailable;
+  $('#survey-later').hidden = !storageAvailable;
+  afterForm.querySelector('[type="submit"]').textContent = storageAvailable ? '동행 기록 저장' : '체험 마치기';
   $('#after-dialog').showModal();
 }
 
@@ -397,6 +407,10 @@ function anxietySummary(row) {
 
 async function loadRecords() {
   const list = $('#record-list');
+  if (!storageAvailable) {
+    list.replaceChildren(element('p', '백엔드가 연결되면 이 화면에서 동행 기록을 확인할 수 있어요.', 'card'));
+    return;
+  }
   list.replaceChildren(element('p', '기록을 불러오는 중이에요…'));
   try {
     const { surveys } = await api('/api/surveys');
@@ -498,6 +512,11 @@ afterForm.addEventListener('change', event => {
 });
 afterForm.addEventListener('submit', async event => {
   event.preventDefault();
+  if (!storageAvailable) {
+    closeAfter(true);
+    beforeForm.reset();
+    return;
+  }
   const submit = afterForm.querySelector('[type="submit"]');
   const buttons = afterForm.querySelectorAll('button');
   if (submit.disabled || !draft) return;
@@ -529,9 +548,13 @@ $('#after-dialog').addEventListener('cancel', event => {
 });
 
 renderQuestions();
-recoverWalk();
+configReady.then(() => {
+  if (storageAvailable) recoverWalk();
+  else draft = null;
+  updateStartButtons();
+});
 updateStartButtons();
-if (location.pathname === '/records') {
+if (/^\/records\/?$/.test(location.pathname)) {
   $('#home-view').hidden = true;
   $('#records-view').hidden = false;
   $('#page-label').textContent = '나의 기록';
