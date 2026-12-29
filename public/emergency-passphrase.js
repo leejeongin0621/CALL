@@ -13,16 +13,28 @@ function storedText(raw) {
   return raw;
 }
 
-function setupVisibility(input, button) {
+function setupVisibility(input, button, mask) {
   const icon = button.querySelector('use');
-  function setVisible(visible) {
-    input.type = visible ? 'text' : 'password';
+  let visible = false;
+  function updateMask() {
+    mask.textContent = visible ? '' : '•'.repeat(Array.from(input.value).length);
+  }
+  if (mask) input.addEventListener('input', updateMask);
+  function show(value) {
+    visible = value;
+    if (mask) {
+      input.toggleAttribute('data-masked', !visible);
+      mask.hidden = visible;
+      updateMask();
+    } else {
+      input.type = visible ? 'text' : 'password';
+    }
     button.setAttribute('aria-pressed', String(visible));
     button.setAttribute('aria-label', visible ? '암호 문장 가리기' : '암호 문장 보기');
     icon.setAttribute('href', visible ? '#eye-off' : '#eye');
   }
-  button.addEventListener('click', () => setVisible(input.type === 'password'));
-  return () => setVisible(false);
+  button.addEventListener('click', () => show(!visible));
+  return () => show(false);
 }
 
 export function setupEmergencyPassphrase() {
@@ -32,7 +44,7 @@ export function setupEmergencyPassphrase() {
   const remove = document.querySelector('#passphrase-remove');
   const savedInput = document.querySelector('#record-passphrase');
   const savedEye = document.querySelector('#record-passphrase-visibility');
-  const hideInput = setupVisibility(input, document.querySelector('#passphrase-visibility'));
+  const hideInput = setupVisibility(input, document.querySelector('#passphrase-visibility'), document.querySelector('#passphrase-mask'));
   const hideSavedInput = setupVisibility(savedInput, savedEye);
   let phrase = '';
   try { phrase = storedText(localStorage.getItem(storageKey)); } catch { /* Storage can be unavailable. */ }

@@ -94,6 +94,9 @@ p, h1, h2, h3 { margin: 0; }
 .passphrase-controls { display: flex; align-items: stretch; gap: 6px; margin-top: 6px; }
 .passphrase-field { position: relative; flex: 1; min-width: 0; }
 .passphrase-field input { display: block; width: 100%; min-width: 0; min-height: 46px; border-radius: 9px; border: 1px solid var(--line); background: white; color: var(--ink); padding: 8px 45px 8px 8px; font-size: 16px; }
+.passphrase-field input[data-masked]:not(:placeholder-shown) { color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--ink); forced-color-adjust: none; }
+.passphrase-field input[data-masked]::selection { color: transparent; }
+.passphrase-mask { position: absolute; inset: 0 45px 0 9px; display: flex; align-items: center; overflow: hidden; white-space: nowrap; pointer-events: none; user-select: none; }
 .passphrase-field input::-ms-reveal { display: none; }
 .passphrase-field .passphrase-eye { position: absolute; inset: 50% 3px auto auto; transform: translateY(-50%); width: 38px; height: 38px; }
 .passphrase-controls .button { padding-inline: 10px; }

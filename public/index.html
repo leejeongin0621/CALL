@@ -81,7 +81,8 @@
                 <label for="passphrase">긴급 암호 문장</label>
                 <div class="passphrase-controls">
                   <div class="passphrase-field">
-                    <input id="passphrase" name="passphrase" type="password" maxlength="60" autocomplete="new-password" placeholder="나만의 단어나 문장" aria-describedby="passphrase-status" required>
+                    <input id="passphrase" name="passphrase" type="text" inputmode="text" maxlength="60" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-masked placeholder="나만의 단어나 문장" aria-describedby="passphrase-status" required>
+                    <span id="passphrase-mask" class="passphrase-mask" aria-hidden="true"></span>
                     <button type="button" id="passphrase-visibility" class="icon-button passphrase-eye" aria-label="암호 문장 보기" aria-controls="passphrase" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#eye"/></svg></button>
                   </div>
                   <button class="button secondary" type="submit">저장</button>
