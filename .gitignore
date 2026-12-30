@@ -1,7 +1,4 @@
 /.env
 /data/
-/node_modules/
-/.netlify/
-/public/_redirects
 /__pycache__/
 /.venv/

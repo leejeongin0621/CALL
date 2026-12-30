@@ -1,7 +1,0 @@
-{
-  "name": "dalbuddy",
-  "private": true,
-  "type": "module",
-  "engines": { "node": "24.x" },
-  "dependencies": { "@netlify/database": "2.0.6" }
-}
